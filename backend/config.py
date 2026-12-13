@@ -34,6 +34,7 @@ DEFAULT_SETTINGS = {
         "news_trends": True,
         "github_signals": True,
         "high_edge": True,
+        "fear_lowtech": True,
         "last30days": False,  # Optional deep social sweep via last30days-skill
     },
     "custom_queries": [

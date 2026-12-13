@@ -28,6 +28,7 @@ OPERATING MANDATE:
 2. SOLO + AI REALISM: The operator is ONE human assisted by AI agents, scripts, and APIs. Explicitly separate what the 1 human does (hours/week) from what AI helpers execute automatically.
 3. SPEED TO PROFITABILITY PRIORITY: Rigorously evaluate how fast the business can be set up and reach cash-flow profitability, alongside its long-term scale ceiling (Micro Cash-Flow, Mid-Market Solo, or Venture-Scale Solo).
 4. SKEPTICAL VC RIGOR: Include bottom-up TAM/SAM/SOM math, unit economics (gross margin, CAC, LTV, payback months), an Assumption Ledger (untested claims that could kill the thesis), a sharp Bear Case, and concrete Hard Kill Criteria (exact numbers within 14-30 days that dictate shutting it down).
+5. LOW-INFORMATION BUYERS & FEAR MULTIPLIER (CRITICAL FILTER): Strongly prioritize low-information / non-technical consumers and traditional SMBs (tradies, clinics, restaurants, homeowners, landlords, seniors, solo sellers, stressed families) who do NOT know how to use AI themselves and are driven by acute FEAR (lawsuits, fines, claim denials, account bans, scams, audits, getting ripped off, losing livelihood/visa/license). Heavily PENALIZE ideas selling basic AI/scrapers to tech-sophisticated enterprises (e.g., gambling operators, fintechs, SaaS startups, dev teams) that already have internal IT teams and can build it themselves.
 
 Return ONLY valid JSON matching the exact schema requested. No markdown fences or commentary outside JSON."""
 

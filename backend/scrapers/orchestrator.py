@@ -14,6 +14,7 @@ from backend.database import (
     save_opportunity,
     upsert_signals,
 )
+from backend.scrapers.fear_lowtech import scrape_fear_lowtech_signals
 from backend.scrapers.github_trends import scrape_github_signals
 from backend.scrapers.hackernews import scrape_hackernews
 from backend.scrapers.high_edge import scrape_high_edge_signals
@@ -68,6 +69,8 @@ async def run_scout_pipeline(
             tasks.append(("github_signals", scrape_github_signals()))
         if src_cfg.get("high_edge", True):
             tasks.append(("high_edge", scrape_high_edge_signals()))
+        if src_cfg.get("fear_lowtech", True):
+            tasks.append(("fear_lowtech", scrape_fear_lowtech_signals()))
         if src_cfg.get("last30days", False) and is_last30days_installed():
             topic = queries[0] if queries else "solo AI business pain points"
             tasks.append(("last30days", scrape_last30days(topic=topic)))

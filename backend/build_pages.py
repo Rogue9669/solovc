@@ -361,6 +361,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <!-- Edge Profile Filter Chips -->
       <div class="chip-strip" id="edge-chips">
         <button class="edge-chip active" data-edge="all">All Profiles</button>
+        <button class="edge-chip" data-edge="Fear & Low-Tech">Fear &amp; Low-Tech</button>
         <button class="edge-chip" data-edge="High-Edge / Grey-Mkt">High-Edge / Grey-Mkt</button>
         <button class="edge-chip" data-edge="Vice / Adult / Gaming">Vice / Adult / Gaming</button>
         <button class="edge-chip" data-edge="Arbitrage & Sniping">Arbitrage &amp; Sniping</button>
@@ -371,7 +372,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search niches, CPA, Polymarket, BHW…" />
+          <input id="deal-search" type="search" class="input search" placeholder="Search niches, insurance, scams, fines, BHW…" />
           <select id="depth-filter" class="select">
             <option value="all">Stage 1 + Stage 2 (All)</option>
             <option value="deep_vc">Stage 2: Full VC Memos Only</option>
@@ -446,9 +447,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section id="view-signals" class="hidden">
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="sig-search" type="search" class="input search" placeholder="Filter BHW, Reddit, Polymarket, Flippa…" />
+          <input id="sig-search" type="search" class="input search" placeholder="Filter insurance, scams, bans, BHW, Polymarket…" />
           <select id="sig-source" class="select">
             <option value="all">All Sources</option>
+            <option value="fear_insurance">Fear: Denied Insurance Claims</option>
+            <option value="fear_scams">Fear: Elder &amp; Family Scams</option>
+            <option value="fear_bans">Fear: Account Bans &amp; Suspensions</option>
+            <option value="fear_smb_fines">Fear: SMB Lawsuits &amp; Fines</option>
+            <option value="fear_property">Fear: HOA / Landlord / Property</option>
+            <option value="fear_bills">Fear: Medical &amp; Surprise Bills</option>
+            <option value="fear_bureaucracy">Fear: Visa / NDIS / Fines</option>
+            <option value="fear_ripoff">Fear: Repair &amp; Quote Rip-Offs</option>
             <option value="bhw">BlackHatWorld</option>
             <option value="affiliate_arb">Affiliate / CPA / SEO</option>
             <option value="betting_arb">+EV Betting &amp; Polymarket</option>
