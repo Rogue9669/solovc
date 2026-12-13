@@ -23,8 +23,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SoloVC — Solo+AI Deal Sourcing &amp; VC Committee Terminal</title>
-  <meta name="description" content="Autonomous 1-person + AI business opportunity scout with institutional 14-dimension VC vetting, ranked by ease of setup and quick profitability." />
+  <title>SoloVC — High-Edge Solo+AI Opportunity Radar &amp; VC Committee</title>
+  <meta name="description" content="Wide-net 1-person + AI opportunity radar (high-edge, arbitrage, vice ops, lead-gen, B2B) with 2-stage deep VC diligence, ranked by ease of setup and quick profitability." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23182C46'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Georgia,serif' font-size='15' font-weight='600'%3ESV%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,6 +50,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       --watch-bg: #FEF4E4;
       --pass-fg: #991B1B;
       --pass-bg: #FDECEC;
+      --edge-fg: #7C2D12;
+      --edge-bg: #FFEDD5;
       --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
       --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -68,20 +70,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .hidden { display: none !important; }
 
     /* Top Header */
-    .topbar {
-      position: sticky; top: 0; z-index: 30;
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-    }
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg-surface); border-bottom: 1px solid var(--border); }
     .topbar-inner {
-      max-width: 1320px; margin: 0 auto;
-      padding: 10px 16px;
+      max-width: 1360px; margin: 0 auto; padding: 10px 16px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-mark {
-      width: 30px; height: 30px; border-radius: 5px;
-      background: var(--navy); color: #fff;
+      width: 30px; height: 30px; border-radius: 5px; background: var(--navy); color: #fff;
       font-family: var(--serif); font-weight: 600; font-size: 14px;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
@@ -90,22 +86,31 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     .nav { display: flex; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .tab-btn {
-      border: 1px solid transparent; background: transparent;
-      color: var(--ink-secondary); font-family: var(--sans); font-size: 13px; font-weight: 500;
+      border: 1px solid transparent; background: transparent; color: var(--ink-secondary);
+      font-family: var(--sans); font-size: 13px; font-weight: 500;
       padding: 6px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap;
       display: inline-flex; align-items: center; gap: 6px;
     }
     .tab-btn:hover { background: var(--bg-subtle); color: var(--ink-primary); }
     .tab-btn.active { background: var(--navy); color: #fff; }
-    .tab-count {
-      font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px;
-      background: rgba(20,20,19,0.08);
-    }
+    .tab-count { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px; background: rgba(20,20,19,0.08); }
     .tab-btn.active .tab-count { background: rgba(255,255,255,0.18); color: #fff; }
 
-    /* Main Container */
-    .container { max-width: 1320px; margin: 0 auto; padding: 16px 16px 64px; }
+    /* Deep-Dive Queue Bar */
+    .queue-bar {
+      position: sticky; top: 53px; z-index: 25;
+      background: var(--navy); color: #fff;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .queue-inner {
+      max-width: 1360px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12.5px;
+    }
 
+    /* Main Container */
+    .container { max-width: 1360px; margin: 0 auto; padding: 16px 16px 72px; }
     .toast {
       margin-bottom: 12px; padding: 10px 14px; border-radius: 6px;
       background: var(--strong-bg); color: var(--strong-fg); border: 1px solid #B7DEC4;
@@ -124,7 +129,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .kpi-val { font-size: 20px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
     .kpi-meta { font-size: 11.5px; color: var(--ink-secondary); }
 
-    /* Controls */
+    /* Controls & Edge Chips */
+    .chip-strip {
+      display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px; margin-bottom: 10px;
+    }
+    .edge-chip {
+      border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--ink-secondary);
+      font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .edge-chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .input, .select, .textarea {
@@ -134,43 +149,41 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--navy); }
     .search { width: 240px; }
-    .pills { display: inline-flex; background: var(--bg-subtle); padding: 3px; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto; max-width: 100%; }
-    .tier-btn {
-      border: none; background: transparent; color: var(--ink-secondary);
-      font-size: 12px; font-weight: 500; padding: 5px 9px; border-radius: 4px; cursor: pointer; white-space: nowrap;
-    }
-    .tier-btn.active { background: var(--bg-surface); color: var(--ink-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
 
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 500;
-      cursor: pointer; border: 1px solid transparent; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 11px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      cursor: pointer; border: 1px solid transparent; text-decoration: none; white-space: nowrap;
     }
     .btn-primary { background: var(--navy); color: #fff; }
     .btn-primary:hover { background: var(--navy-hover); }
     .btn-secondary { background: var(--bg-surface); color: var(--ink-primary); border-color: var(--border-strong); }
     .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-queued { background: var(--strong-bg); color: var(--strong-fg); border-color: #A7D7B9; }
+    .btn-light { background: #fff; color: var(--navy); }
+    .btn-outline-light { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
 
     /* Badges & Meters */
     .badge {
       display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
-      font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
     }
     .b-strong { background: var(--strong-bg); color: var(--strong-fg); }
     .b-invest { background: var(--invest-bg); color: var(--invest-fg); }
     .b-watch { background: var(--watch-bg); color: var(--watch-fg); }
     .b-pass { background: var(--pass-bg); color: var(--pass-fg); }
+    .b-edge { background: var(--edge-bg); color: var(--edge-fg); }
     .b-neutral { background: var(--bg-subtle); color: var(--ink-secondary); }
+    .b-depth-deep { background: #E6EDF6; color: var(--navy); }
+    .b-depth-s1 { background: #F5F2EA; color: #6B5B3E; border: 1px dashed #C7BFA9; }
 
     .meter-track { height: 5px; background: var(--bg-subtle); border-radius: 3px; overflow: hidden; margin-top: 4px; }
     .meter-fill { height: 100%; background: var(--navy); border-radius: 3px; }
     .meter-fill.high { background: var(--strong-fg); }
 
     /* Desktop Deal Table */
-    .table-card {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto;
-    }
-    table.deal-table { width: 100%; border-collapse: collapse; min-width: 920px; text-align: left; }
+    .table-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; }
+    table.deal-table { width: 100%; border-collapse: collapse; min-width: 1040px; text-align: left; }
     .deal-table th {
       font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
       color: var(--ink-muted); padding: 10px 12px; background: var(--bg-hover); border-bottom: 1px solid var(--border);
@@ -179,41 +192,34 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .deal-table tbody tr { cursor: pointer; }
     .deal-table tbody tr:hover { background: var(--bg-hover); }
     .deal-table tbody tr:last-child td { border-bottom: none; }
-    .deal-title { font-family: var(--serif); font-size: 15.5px; font-weight: 600; line-height: 1.25; margin-bottom: 3px; }
-    .deal-sub { font-size: 11.5px; color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .deal-title { font-family: var(--serif); font-size: 15.5px; font-weight: 600; line-height: 1.25; margin-bottom: 4px; }
+    .deal-sub { font-size: 11.5px; color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
     /* Mobile Deal Cards */
     .mobile-cards { display: none; flex-direction: column; gap: 10px; }
-    .m-card {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px;
-      padding: 13px 14px; cursor: pointer;
-    }
-    .m-card:active { background: var(--bg-hover); }
-    .m-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
+    .m-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 13px 14px; }
+    .m-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
     .m-card-metrics {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
       margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
     }
+    .m-card-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border);
+    }
     .m-metric-lbl { display: block; font-size: 10px; text-transform: uppercase; color: var(--ink-muted); }
-    .m-metric-val { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+    .m-metric-val { font-family: var(--mono); font-size: 12px; font-weight: 600; }
 
     /* Full VC Memo Master-Detail View */
-    .memo-card {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px;
-      padding: 18px 20px; margin-bottom: 14px;
-    }
+    .memo-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; margin-bottom: 14px; }
     .memo-topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
       padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
     }
     .memo-title { margin: 8px 0 4px; font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.2; }
     .memo-tagline { margin: 0; font-size: 14px; color: var(--ink-secondary); }
-    .memo-kpis {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px;
-    }
-    .memo-kpi {
-      background: var(--bg-hover); border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px;
-    }
+    .memo-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+    .memo-kpi { background: var(--bg-hover); border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px; }
     .memo-sec { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); }
     .memo-sec:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
     .memo-h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 18px; font-weight: 600; }
@@ -229,7 +235,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .sub-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: var(--ink-muted); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); }
     .sub-table td { padding: 8px; border-bottom: 1px solid var(--border); color: var(--ink-secondary); vertical-align: top; }
     .sub-table td:first-child { font-weight: 600; color: var(--ink-primary); }
-
     .score-row { display: grid; grid-template-columns: 220px 90px 40px 1fr; gap: 8px 12px; align-items: center; padding: 5px 0; font-size: 12.5px; }
     .chk-row { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
     .chk-row:last-child { border-bottom: none; }
@@ -239,14 +244,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .list-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
     .sig-row { padding: 13px 15px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
     .sig-row:last-child { border-bottom: none; }
-    .pain-box { width: 54px; flex-shrink: 0; text-align: center; background: var(--bg-subtle); border-radius: 6px; padding: 6px 4px; }
+    .pain-box { width: 52px; flex-shrink: 0; text-align: center; background: var(--bg-subtle); border-radius: 6px; padding: 6px 4px; }
     .sig-link { color: var(--navy); font-weight: 600; text-decoration: none; display: block; margin: 3px 0; line-height: 1.35; }
     .sig-link:hover { text-decoration: underline; }
     .sig-snip { margin: 0; font-size: 12.5px; color: var(--ink-secondary); }
     .run-row { padding: 12px 15px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
     .run-row:last-child { border-bottom: none; }
 
-    /* Responsive Mobile Rules */
     @media (max-width: 840px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .kpi-cell:nth-child(2) { border-right: none; }
@@ -262,6 +266,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       .score-note { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-muted); }
       .memo-title { font-size: 20px; }
       .memo-card { padding: 14px; }
+      .sig-row { flex-direction: column; }
     }
   </style>
 </head>
@@ -272,27 +277,41 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <span class="brand-mark">SV</span>
         <div>
           <h1 class="brand-title">SoloVC</h1>
-          <span class="brand-sub">1-Person + AI Deal Desk &amp; VC Committee</span>
+          <span class="brand-sub">Wide-Net High-Edge Radar &amp; 2-Stage VC Desk</span>
         </div>
       </div>
       <nav class="nav" aria-label="Primary Navigation">
-        <button class="tab-btn active" data-tab="deals">Deal Book <span class="tab-count" id="cnt-deals">0</span></button>
+        <button class="tab-btn active" data-tab="deals">Opportunities <span class="tab-count" id="cnt-deals">0</span></button>
         <button class="tab-btn" data-tab="signals">Live Signals <span class="tab-count" id="cnt-signals">0</span></button>
         <button class="tab-btn" data-tab="scout">Scout Log</button>
       </nav>
     </div>
   </header>
 
+  <!-- Sticky Stage-2 Deep-Dive Queue Bar -->
+  <div id="queue-bar" class="queue-bar hidden">
+    <div class="queue-inner">
+      <div>
+        <strong id="queue-count">0</strong> queued for <strong>Stage-2 Deep VC Research</strong>
+        <span style="opacity:0.8;"> — copy &amp; paste into Antigravity chat to run live competitor/payout/legal diligence</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="btn-copy-queue" class="btn btn-light">Copy Deep-Dive Prompt</button>
+        <button id="btn-clear-queue" class="btn btn-outline-light">Clear</button>
+      </div>
+    </div>
+  </div>
+
   <main class="container">
     <div id="toast" class="toast hidden"></div>
 
-    <!-- DEAL BOOK -->
+    <!-- DEAL BOOK / WIDE-NET RADAR -->
     <section id="view-deals">
       <div class="kpi-grid">
         <div class="kpi-cell">
-          <div class="kpi-lbl">Vetted Deals</div>
+          <div class="kpi-lbl">Total Opportunities</div>
           <div class="kpi-val mono" id="kpi-total">—</div>
-          <div class="kpi-meta" id="kpi-inv">— investable</div>
+          <div class="kpi-meta" id="kpi-depth">— deep VC · — screened</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-lbl">Avg Quick-Profit Velocity</div>
@@ -300,36 +319,44 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div class="kpi-meta">45% Ease + 55% Fast Profit</div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-lbl">Shortlisted / Building</div>
-          <div class="kpi-val mono" id="kpi-active">0</div>
-          <div class="kpi-meta">Saved on this device</div>
+          <div class="kpi-lbl">Deep-Dive Queue</div>
+          <div class="kpi-val mono" id="kpi-queued">0</div>
+          <div class="kpi-meta">Tap + Deep Dive on any pick</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-lbl">Live Online Signals</div>
           <div class="kpi-val mono" id="kpi-sigs">—</div>
-          <div class="kpi-meta" id="kpi-sync">Updated —</div>
+          <div class="kpi-meta" id="kpi-sync">7 sources monitored</div>
         </div>
+      </div>
+
+      <!-- Edge Profile Filter Chips -->
+      <div class="chip-strip" id="edge-chips">
+        <button class="edge-chip active" data-edge="all">All Profiles</button>
+        <button class="edge-chip" data-edge="High-Edge / Grey-Mkt">High-Edge / Grey-Mkt</button>
+        <button class="edge-chip" data-edge="Vice / Adult / Gaming">Vice / Adult / Gaming</button>
+        <button class="edge-chip" data-edge="Arbitrage & Sniping">Arbitrage &amp; Sniping</button>
+        <button class="edge-chip" data-edge="Lead-Gen / Pay-Per-Call">Lead-Gen / Pay-Per-Call</button>
+        <button class="edge-chip" data-edge="Shovel-Selling">Shovel-Selling</button>
+        <button class="edge-chip" data-edge="B2B & Compliance">B2B &amp; Compliance</button>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search niches, models, keywords…" />
-          <div class="pills">
-            <button class="tier-btn active" data-tier="all">All Sizes</button>
-            <button class="tier-btn" data-tier="Micro Cash-Flow">Micro</button>
-            <button class="tier-btn" data-tier="Mid-Market Solo">Mid-Market</button>
-            <button class="tier-btn" data-tier="Venture-Scale Solo">Venture</button>
-          </div>
+          <input id="deal-search" type="search" class="input search" placeholder="Search niches, CPA, Polymarket, BHW…" />
+          <select id="depth-filter" class="select">
+            <option value="all">Stage 1 + Stage 2 (All)</option>
+            <option value="deep_vc">Stage 2: Full VC Memos Only</option>
+            <option value="screened">Stage 1: Screened Radar Only</option>
+          </select>
+          <select id="tier-filter" class="select">
+            <option value="all">All Sizes</option>
+            <option value="Micro Cash-Flow">Micro ($2k–$15k/mo)</option>
+            <option value="Mid-Market Solo">Mid-Market ($15k–$100k/mo)</option>
+            <option value="Venture-Scale Solo">Venture ($1M+ ARR)</option>
+          </select>
         </div>
         <div class="toolbar-group">
-          <select id="stage-filter" class="select">
-            <option value="all">All Stages</option>
-            <option value="inbox">Inbox</option>
-            <option value="shortlisted">Shortlisted</option>
-            <option value="diligence">Due Diligence</option>
-            <option value="building">Building</option>
-            <option value="passed">Passed</option>
-          </select>
           <select id="sort-select" class="select">
             <option value="velocity">Sort: Ease + Quick Profit</option>
             <option value="quick_profit">Sort: Fastest Profitability</option>
@@ -345,15 +372,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <table class="deal-table">
           <thead>
             <tr>
-              <th style="width:34px;">#</th>
-              <th>Opportunity &amp; Tier</th>
-              <th>IC Verdict</th>
-              <th style="width:140px;">Velocity Score</th>
+              <th style="width:32px;">#</th>
+              <th>Opportunity, Edge Profile &amp; Depth</th>
+              <th>Verdict</th>
+              <th style="width:136px;">Velocity Score</th>
               <th>Setup / 1st $</th>
-              <th>Est. Profit / Capital</th>
+              <th>Est. Profit / Cap</th>
               <th>Solo + AI</th>
-              <th>VC Score</th>
-              <th>Stage</th>
+              <th>VC</th>
+              <th style="width:118px;">Deep Research</th>
             </tr>
           </thead>
           <tbody id="deal-tbody"></tbody>
@@ -362,12 +389,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="mobile-cards" class="mobile-cards"></div>
     </section>
 
-    <!-- FULL VC INVESTMENT MEMORANDUM -->
+    <!-- FULL VC MEMORANDUM / STAGE-1 CARD VIEW -->
     <section id="view-memo" class="hidden">
       <div class="memo-card">
         <div class="memo-topbar">
-          <button id="btn-back" class="btn btn-secondary">← Back to Deal Book</button>
-          <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btn-back" class="btn btn-secondary">← Back to List</button>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <button id="btn-memo-queue" class="btn btn-secondary">+ Queue Deep VC Dive</button>
             <select id="memo-stage" class="select">
               <option value="inbox">Inbox</option>
               <option value="shortlisted">Shortlisted</option>
@@ -389,15 +417,26 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section id="view-signals" class="hidden">
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="sig-search" type="search" class="input search" placeholder="Filter scraped titles, pain points…" />
+          <input id="sig-search" type="search" class="input search" placeholder="Filter BHW, Reddit, Polymarket, Flippa…" />
           <select id="sig-source" class="select">
             <option value="all">All Sources</option>
+            <option value="bhw">BlackHatWorld</option>
+            <option value="affiliate_arb">Affiliate / CPA / SEO</option>
+            <option value="betting_arb">+EV Betting &amp; Polymarket</option>
+            <option value="high_risk_ops">High-Risk Merchants / ISO</option>
+            <option value="adult_creator">Adult &amp; Creator Ops</option>
+            <option value="igaming_cpa">iGaming &amp; Prop-Firm CPA</option>
+            <option value="deal_teardowns">Flippa / Acquire Teardowns</option>
+            <option value="lead_arb">Pay-Per-Call &amp; Lead Arb</option>
+            <option value="asset_arb">Surplus / Liquidation Arb</option>
+            <option value="reputation_ops">Reputation &amp; Removal</option>
+            <option value="outbound_infra">Outbound Infra</option>
             <option value="hackernews">Hacker News</option>
             <option value="reddit">Reddit</option>
             <option value="producthunt">Product Hunt</option>
             <option value="review_gaps">Review &amp; App Gaps</option>
-            <option value="news_trends">News &amp; Macro Trends</option>
-            <option value="github">GitHub Rising Repos</option>
+            <option value="news_trends">Macro News</option>
+            <option value="github">GitHub Repos</option>
           </select>
         </div>
       </div>
@@ -407,11 +446,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <!-- SCOUT LOG -->
     <section id="view-scout" class="hidden">
       <div class="memo-card">
-        <h2 class="memo-h3">Ongoing Online Scouting &amp; VC Vetting Pipeline</h2>
-        <p class="memo-p">Monitors Hacker News, Reddit pain points, Product Hunt launches, software review gaps, macro trends, and GitHub rising automation repos. Every vetted opportunity is evaluated objectively across all legal global niches (zero moralizing) and ranked by <strong>Ease of Setup + Quick Profitability</strong>.</p>
-        <div class="callout">
-          <strong>Auto-Updates:</strong> Powered by GitHub Actions daily scraping (optional <code>GEMINI_API_KEY</code> repo secret for full Gemini LLM memos) and on-demand Antigravity Google-LLM runs.
-        </div>
+        <h2 class="memo-h3">2-Stage Wide-Net Sourcing &amp; On-Demand Deep VC Workflow</h2>
+        <p class="memo-p"><strong>Stage 1 (Wide Net):</strong> Continuously scrapes BlackHatWorld, affiliate/CPA forums, +EV sports/Polymarket communities, high-risk payment ops, Flippa/Acquire teardowns, adult/creator ops, pay-per-call/surplus niches, HN, Reddit, Product Hunt, and GitHub to surface as many raw opportunities as possible.</p>
+        <p class="memo-p"><strong>Stage 2 (Deep VC Research on Your Picks):</strong> Tap <strong>+ Deep Dive</strong> on any opportunity (or raw live signal) that catches your eye, tap <strong>Copy Deep-Dive Prompt</strong> in the top navy bar, and paste it into Antigravity chat to trigger full live-web competitor verification, exact payout/processor rails, legal bounds, and a 14-dimension VC Investment Committee memo pushed straight back here.</p>
       </div>
       <div class="list-card" id="runs-list"></div>
     </section>
@@ -420,9 +457,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <script id="solovc-data" type="application/json">__SOLOVC_JSON__</script>
   <script>
     const DATA = JSON.parse(document.getElementById('solovc-data').textContent || '{}');
-    const KEY = 'solovc_pages_state_v1';
+    const KEY = 'solovc_pages_state_v2';
     const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
     const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
+
+    const getQueue = () => saved._queue || [];
+    const isQueued = (key) => getQueue().some((x) => x.key === key);
+    function toggleQueue(item) {
+      let q = getQueue();
+      if (q.some((x) => x.key === item.key)) {
+        q = q.filter((x) => x.key !== item.key);
+      } else {
+        q = [...q, item];
+      }
+      saved._queue = q;
+      persist();
+      updateQueueBar();
+      updateKPIs();
+      renderDeals();
+      renderSignals();
+      if (activeOpp && activeOpp.id === item.key) syncMemoQueueBtn();
+    }
+
     const getStage = (o) => (saved[o.id] && saved[o.id].stage) || o.pipeline_stage || 'inbox';
     const setStage = (id, stage) => { saved[id] = { ...(saved[id] || {}), stage }; persist(); };
     const getNotes = (o) => (saved[o.id] && saved[o.id].notes !== undefined) ? saved[o.id].notes : (o.user_notes || '');
@@ -445,12 +501,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       t.innerHTML = `<span>${esc(msg)}</span><button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="this.parentElement.classList.add('hidden')">OK</button>`;
       t.classList.remove('hidden');
       clearTimeout(t._tm);
-      t._tm = setTimeout(() => t.classList.add('hidden'), 3500);
+      t._tm = setTimeout(() => t.classList.add('hidden'), 4000);
     }
 
-    const F = { search: '', tier: 'all', stage: 'all', sort: 'velocity' };
+    const F = { search: '', edge: 'all', depth: 'all', tier: 'all', sort: 'velocity' };
     const SF = { search: '', source: 'all' };
     let activeOpp = null;
+
+    function updateQueueBar() {
+      const q = getQueue();
+      document.getElementById('queue-count').textContent = q.length;
+      document.getElementById('queue-bar').classList.toggle('hidden', q.length === 0);
+    }
 
     function showView(v) {
       ['deals', 'memo', 'signals', 'scout'].forEach((id) => {
@@ -462,17 +524,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     function updateKPIs() {
       const opps = DATA.opportunities || [];
-      const inv = opps.filter((o) => o.verdict === 'STRONG INVEST' || o.verdict === 'INVEST').length;
+      const deepN = opps.filter((o) => (o.diligence_depth || 'deep_vc') === 'deep_vc').length;
+      const scrN = opps.length - deepN;
       const avgV = opps.length ? (opps.reduce((a, b) => a + Number(b.velocity_rank_score || 0), 0) / opps.length).toFixed(1) : '0';
-      const act = opps.filter((o) => ['shortlisted', 'diligence', 'building'].includes(getStage(o))).length;
       const totSigs = (DATA.stats && DATA.stats.total_signals) || (DATA.signals || []).length;
 
       document.getElementById('cnt-deals').textContent = opps.length;
       document.getElementById('cnt-signals').textContent = totSigs;
       document.getElementById('kpi-total').textContent = opps.length;
-      document.getElementById('kpi-inv').textContent = `${inv} strong/invest verdicts`;
+      document.getElementById('kpi-depth').textContent = `${deepN} deep VC · ${scrN} stage-1`;
       document.getElementById('kpi-vel').textContent = `${avgV}/100`;
-      document.getElementById('kpi-active').textContent = act;
+      document.getElementById('kpi-queued').textContent = getQueue().length;
       document.getElementById('kpi-sigs').textContent = `${totSigs} signals`;
       if (DATA.exported_at) {
         document.getElementById('kpi-sync').textContent = `Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
@@ -481,11 +543,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     function getFilteredDeals() {
       let list = [...(DATA.opportunities || [])];
+      if (F.edge !== 'all') list = list.filter((d) => (d.edge_profile || '') === F.edge);
+      if (F.depth !== 'all') list = list.filter((d) => (d.diligence_depth || 'deep_vc') === F.depth);
       if (F.tier !== 'all') list = list.filter((d) => (d.scale_tier || '').includes(F.tier));
-      if (F.stage !== 'all') list = list.filter((d) => getStage(d) === F.stage);
       if (F.search.trim()) {
         const q = F.search.trim().toLowerCase();
-        list = list.filter((d) => `${d.title} ${d.tagline} ${d.category} ${d.business_model}`.toLowerCase().includes(q));
+        list = list.filter((d) => `${d.title} ${d.tagline} ${d.category} ${d.business_model} ${d.edge_profile}`.toLowerCase().includes(q));
       }
       const S = {
         velocity: (a, b) => b.velocity_rank_score - a.velocity_rank_score || b.quick_profit_score - a.quick_profit_score,
@@ -499,6 +562,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return list;
     }
 
+    function depthBadge(d) {
+      return (d.diligence_depth || 'deep_vc') === 'deep_vc'
+        ? `<span class="badge b-depth-deep">Stage 2: Full VC</span>`
+        : `<span class="badge b-depth-s1">Stage 1: Screened</span>`;
+    }
+
     function renderDeals() {
       const deals = getFilteredDeals();
       const tbody = document.getElementById('deal-tbody');
@@ -510,44 +579,79 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         return;
       }
 
-      tbody.innerHTML = deals.map((d, i) => `
-        <tr data-opp="${esc(d.id)}">
-          <td class="mono" style="color:var(--ink-muted);">${i + 1}</td>
-          <td>
-            <div class="deal-title">${esc(d.title)}</div>
-            <div class="deal-sub"><span class="badge b-neutral">${esc((d.scale_tier || '').split('(')[0].trim())}</span><span>${esc(d.category)}</span><span>·</span><span>${esc(d.business_model)}</span></div>
-          </td>
-          <td><span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span></td>
-          <td>
-            <div style="display:flex;justify-content:space-between;font-size:12px;" class="mono"><strong>${Number(d.velocity_rank_score).toFixed(1)}</strong><span style="color:var(--ink-muted);">E:${d.ease_of_setup_score} P:${d.quick_profit_score}</span></div>
-            <div class="meter-track"><div class="meter-fill ${d.velocity_rank_score >= 82 ? 'high' : ''}" style="width:${Math.min(100, d.velocity_rank_score)}%"></div></div>
-          </td>
-          <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${esc(d.setup_time_label)}</div><div style="font-size:11.5px;color:var(--ink-muted);">1st $: ${esc(d.time_to_first_dollar_label)}</div></td>
-          <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}/mo</div><div style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · ${d.gross_margin_pct}% GM</div></td>
-          <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${d.automation_ratio_pct}% AI</div><div style="font-size:11.5px;color:var(--ink-muted);">${d.human_hours_per_week}h/wk human</div></td>
-          <td class="mono" style="font-weight:600;">${Number(d.vc_conviction_score).toFixed(1)}</td>
-          <td><span class="badge b-neutral" style="text-transform:capitalize;">${esc(getStage(d))}</span></td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = deals.map((d, i) => {
+        const qd = isQueued(d.id);
+        return `
+          <tr data-opp="${esc(d.id)}">
+            <td class="mono" style="color:var(--ink-muted);">${i + 1}</td>
+            <td>
+              <div class="deal-title">${esc(d.title)}</div>
+              <div class="deal-sub">
+                ${depthBadge(d)}
+                <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
+                <span class="badge b-neutral">${esc((d.scale_tier || '').split('(')[0].trim())}</span>
+              </div>
+            </td>
+            <td><span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span></td>
+            <td>
+              <div style="display:flex;justify-content:space-between;font-size:12px;" class="mono"><strong>${Number(d.velocity_rank_score).toFixed(1)}</strong><span style="color:var(--ink-muted);">E:${d.ease_of_setup_score} P:${d.quick_profit_score}</span></div>
+              <div class="meter-track"><div class="meter-fill ${d.velocity_rank_score >= 82 ? 'high' : ''}" style="width:${Math.min(100, d.velocity_rank_score)}%"></div></div>
+            </td>
+            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${esc(d.setup_time_label)}</div><div style="font-size:11.5px;color:var(--ink-muted);">1st $: ${esc(d.time_to_first_dollar_label)}</div></td>
+            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}/mo</div><div style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · ${d.gross_margin_pct}% GM</div></td>
+            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${d.automation_ratio_pct}% AI</div><div style="font-size:11.5px;color:var(--ink-muted);">${d.human_hours_per_week}h/wk</div></td>
+            <td class="mono" style="font-weight:600;">${Number(d.vc_conviction_score).toFixed(1)}</td>
+            <td>
+              <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued' : '+ Deep Dive'}</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
 
-      mCards.innerHTML = deals.map((d, i) => `
-        <div class="m-card" data-opp="${esc(d.id)}">
-          <div class="m-card-top">
-            <div class="deal-title" style="margin:0;"><span class="mono" style="color:var(--ink-muted);font-size:12px;margin-right:5px;">#${i + 1}</span>${esc(d.title)}</div>
-            <span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span>
+      mCards.innerHTML = deals.map((d, i) => {
+        const qd = isQueued(d.id);
+        return `
+          <div class="m-card" data-opp="${esc(d.id)}">
+            <div class="m-card-top">
+              <div class="deal-title" style="margin:0;"><span class="mono" style="color:var(--ink-muted);font-size:12px;margin-right:5px;">#${i + 1}</span>${esc(d.title)}</div>
+              <span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span>
+            </div>
+            <div class="deal-sub" style="margin-top:4px;">
+              ${depthBadge(d)}
+              <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
+            </div>
+            <div class="m-card-metrics">
+              <div><span class="m-metric-lbl">Velocity</span><span class="m-metric-val">${Number(d.velocity_rank_score).toFixed(1)}/100</span></div>
+              <div><span class="m-metric-lbl">Setup / 1st $</span><span class="m-metric-val">${esc(d.setup_time_label)}</span></div>
+              <div><span class="m-metric-lbl">Profit / Mo</span><span class="m-metric-val">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}</span></div>
+            </div>
+            <div class="m-card-foot">
+              <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · VC ${Number(d.vc_conviction_score).toFixed(1)}</span>
+              <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued for Deep Dive' : '+ Deep Dive'}</button>
+            </div>
           </div>
-          <div class="deal-sub"><span class="badge b-neutral">${esc((d.scale_tier || '').split('(')[0].trim())}</span><span>${esc(d.category)}</span></div>
-          <div class="m-card-metrics">
-            <div><span class="m-metric-lbl">Velocity</span><span class="m-metric-val">${Number(d.velocity_rank_score).toFixed(1)}/100</span></div>
-            <div><span class="m-metric-lbl">Setup / 1st $</span><span class="m-metric-val">${esc(d.setup_time_label)}</span></div>
-            <div><span class="m-metric-lbl">Profit / Mo</span><span class="m-metric-val">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}</span></div>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-q-opp]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const opp = (DATA.opportunities || []).find((x) => x.id === btn.dataset.qOpp);
+          if (opp) toggleQueue({ key: opp.id, type: 'opportunity', title: opp.title, extra: opp.edge_profile });
+        });
+      });
 
       document.querySelectorAll('[data-opp]').forEach((el) => {
         el.addEventListener('click', () => openMemo(el.dataset.opp));
       });
+    }
+
+    function syncMemoQueueBtn() {
+      if (!activeOpp) return;
+      const btn = document.getElementById('btn-memo-queue');
+      const qd = isQueued(activeOpp.id);
+      btn.className = qd ? 'btn btn-queued' : 'btn btn-secondary';
+      btn.textContent = qd ? '✓ Queued for Stage-2 Deep VC' : '+ Queue Deep VC Dive';
     }
 
     function openMemo(id) {
@@ -558,6 +662,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const checks = getChecks(o);
 
       document.getElementById('memo-badges').innerHTML = `
+        ${depthBadge(o)}
+        <span class="badge b-edge">${esc(o.edge_profile || 'General')}</span>
         <span class="badge ${bCls(o.verdict)}">${esc(o.verdict)}</span>
         <span class="badge b-neutral">Velocity ${Number(o.velocity_rank_score).toFixed(1)}/100</span>
         <span class="badge b-neutral">VC ${Number(o.vc_conviction_score).toFixed(1)}/100</span>
@@ -566,8 +672,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       document.getElementById('memo-title').textContent = o.title;
       document.getElementById('memo-tagline').textContent = o.tagline;
       document.getElementById('memo-stage').value = getStage(o);
+      syncMemoQueueBtn();
+
+      const stage1Banner = (o.diligence_depth === 'screened')
+        ? `<div class="callout warn"><strong>Stage-1 Rapid Triage Card:</strong> This opportunity was captured in the wide-net sweep. Tap <strong>+ Queue Deep VC Dive</strong> above and paste the prompt into Antigravity chat to trigger full live-web competitor pricing, exact payout/processor verification, legal boundaries, and an institutional Stage-2 VC Investment Memo.</div>`
+        : '';
 
       document.getElementById('memo-body').innerHTML = `
+        ${stage1Banner}
         <div class="memo-kpis">
           <div class="memo-kpi"><div class="kpi-lbl">Ease of Setup</div><div class="mono" style="font-weight:600;margin-top:2px;">${o.ease_of_setup_score}/10 (${esc(o.setup_time_label)})</div></div>
           <div class="memo-kpi"><div class="kpi-lbl">Quick Profit</div><div class="mono" style="font-weight:600;margin-top:2px;">${o.quick_profit_score}/10 (${esc(o.time_to_first_dollar_label)})</div></div>
@@ -584,7 +696,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <p class="memo-p">${esc(m.executive_summary)}</p>
           <div class="kv">
             <div class="kv-k">Target Buyer (ICP)</div><div class="kv-v">${esc(pe.icp)}</div>
-            <div class="kv-k">Acute Pain Point</div><div class="kv-v">${esc(pe.pain_point)}</div>
+            <div class="kv-k">Acute Pain / Angle</div><div class="kv-v">${esc(pe.pain_point)}</div>
             <div class="kv-k">Willingness to Pay</div><div class="kv-v">${esc(pe.wtp_signal)}</div>
           </div>
         </div>
@@ -657,7 +769,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div>
             ${checks.map((c, idx) => `<label class="chk-row ${c.done ? 'done' : ''}"><input type="checkbox" data-chk="${idx}" ${c.done ? 'checked' : ''} /><span>${esc(c.step)}</span></label>`).join('')}
           </div>
-          <textarea id="memo-notes" class="textarea" rows="3" style="width:100%;margin-top:12px;" placeholder="Add due diligence notes, domain ideas, partner leads…">${esc(getNotes(o))}</textarea>
+          <textarea id="memo-notes" class="textarea" rows="3" style="width:100%;margin-top:12px;" placeholder="Add due diligence notes, domain ideas, affiliate networks…">${esc(getNotes(o))}</textarea>
           <div style="margin-top:8px;"><button id="btn-save-notes" class="btn btn-secondary">Save Notes</button></div>
         </div>
       `;
@@ -683,22 +795,33 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (SF.source !== 'all') sigs = sigs.filter((s) => s.source === SF.source);
       if (SF.search.trim()) {
         const q = SF.search.trim().toLowerCase();
-        sigs = sigs.filter((s) => `${s.title} ${s.snippet} ${s.matched_query}`.toLowerCase().includes(q));
+        sigs = sigs.filter((s) => `${s.title} ${s.snippet} ${s.matched_query} ${s.source}`.toLowerCase().includes(q));
       }
       const el = document.getElementById('signals-list');
-      el.innerHTML = sigs.length ? sigs.map((s) => `
-        <div class="sig-row">
-          <div class="pain-box"><div class="mono" style="font-size:15px;font-weight:600;">${Math.round(s.pain_score || 0)}</div><div style="font-size:9.5px;text-transform:uppercase;color:var(--ink-muted);">Pain</div></div>
-          <div style="min-width:0;flex:1;">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--ink-muted);">
-              <span class="badge b-neutral">${esc(s.source)}</span>
-              <span>${esc(s.matched_query || s.source_category)}</span>
+      el.innerHTML = sigs.length ? sigs.map((s) => {
+        const qd = isQueued(s.id);
+        return `
+          <div class="sig-row">
+            <div class="pain-box"><div class="mono" style="font-size:15px;font-weight:600;">${Math.round(s.pain_score || 0)}</div><div style="font-size:9.5px;text-transform:uppercase;color:var(--ink-muted);">Pain</div></div>
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--ink-muted);">
+                <span class="badge b-edge">${esc(s.source)}</span>
+                <span>${esc(s.matched_query || s.source_category)}</span>
+              </div>
+              <a class="sig-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
+              <p class="sig-snip">${esc(s.snippet)}</p>
             </div>
-            <a class="sig-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
-            <p class="sig-snip">${esc(s.snippet)}</p>
+            <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-sig="${esc(s.id)}">${qd ? '✓ Queued' : '+ Deep Dive'}</button>
           </div>
-        </div>
-      `).join('') : `<div style="padding:28px;text-align:center;color:var(--ink-muted);">No signals match this filter.</div>`;
+        `;
+      }).join('') : `<div style="padding:28px;text-align:center;color:var(--ink-muted);">No signals match this filter.</div>`;
+
+      el.querySelectorAll('[data-q-sig]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const s = (DATA.signals || []).find((x) => x.id === btn.dataset.qSig);
+          if (s) toggleQueue({ key: s.id, type: 'signal', title: s.title, extra: s.url });
+        });
+      });
     }
 
     function renderRuns() {
@@ -716,22 +839,50 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.tab)));
     document.getElementById('btn-back').addEventListener('click', () => { activeOpp = null; showView('deals'); });
-    document.getElementById('deal-search').addEventListener('input', (e) => { F.search = e.target.value; renderDeals(); });
-    document.getElementById('stage-filter').addEventListener('change', (e) => { F.stage = e.target.value; renderDeals(); });
-    document.getElementById('sort-select').addEventListener('change', (e) => { F.sort = e.target.value; renderDeals(); });
-    document.querySelectorAll('.tier-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        F.tier = b.dataset.tier;
-        document.querySelectorAll('.tier-btn').forEach((x) => x.classList.toggle('active', x.dataset.tier === F.tier));
+    document.getElementById('btn-memo-queue').addEventListener('click', () => {
+      if (activeOpp) toggleQueue({ key: activeOpp.id, type: 'opportunity', title: activeOpp.title, extra: activeOpp.edge_profile });
+    });
+
+    document.getElementById('btn-copy-queue').addEventListener('click', async () => {
+      const q = getQueue();
+      if (!q.length) return;
+      const lines = [
+        'Run Stage-2 Deep VC Research (live web competitor pricing, exact affiliate/payment/processor rails, legal bounds, realistic unit economics, bear case, kill criteria, and 14-day launch playbook) and publish the upgraded memos to SoloVC for:',
+        ...q.map((item, i) => `${i + 1}. [${item.type.toUpperCase()}] ${item.title}${item.extra ? ' (' + item.extra + ')' : ''}`),
+      ];
+      const text = lines.join('\\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('Deep-Dive prompt copied! Paste it into Antigravity chat to run Stage-2 VC research.');
+      } catch {
+        window.prompt('Copy this Deep-Dive request into Antigravity chat:', text);
+      }
+    });
+
+    document.getElementById('btn-clear-queue').addEventListener('click', () => {
+      saved._queue = [];
+      persist();
+      updateQueueBar(); updateKPIs(); renderDeals(); renderSignals();
+      if (activeOpp) syncMemoQueueBtn();
+    });
+
+    document.getElementById('edge-chips').querySelectorAll('.edge-chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        F.edge = c.dataset.edge;
+        document.querySelectorAll('.edge-chip').forEach((x) => x.classList.toggle('active', x.dataset.edge === F.edge));
         renderDeals();
       });
     });
+
+    document.getElementById('deal-search').addEventListener('input', (e) => { F.search = e.target.value; renderDeals(); });
+    document.getElementById('depth-filter').addEventListener('change', (e) => { F.depth = e.target.value; renderDeals(); });
+    document.getElementById('tier-filter').addEventListener('change', (e) => { F.tier = e.target.value; renderDeals(); });
+    document.getElementById('sort-select').addEventListener('change', (e) => { F.sort = e.target.value; renderDeals(); });
     document.getElementById('sig-search').addEventListener('input', (e) => { SF.search = e.target.value; renderSignals(); });
     document.getElementById('sig-source').addEventListener('change', (e) => { SF.source = e.target.value; renderSignals(); });
     document.getElementById('memo-stage').addEventListener('change', (e) => {
       if (!activeOpp) return;
       setStage(activeOpp.id, e.target.value);
-      updateKPIs(); renderDeals();
       toast(`Stage updated to "${e.target.value}".`);
     });
     document.getElementById('btn-export').addEventListener('click', () => {
@@ -741,9 +892,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         `# VC Investment Memo: ${o.title}`,
         `**${o.tagline}**`,
         ``,
-        `- Verdict: ${o.verdict} | Quick-Profit Velocity: ${o.velocity_rank_score}/100 | VC Score: ${o.vc_conviction_score}/100`,
+        `- Profile: ${o.edge_profile} | Depth: ${o.diligence_depth} | Verdict: ${o.verdict}`,
+        `- Velocity: ${o.velocity_rank_score}/100 | VC Score: ${o.vc_conviction_score}/100`,
         `- Scale: ${o.scale_tier} | Setup: ${o.setup_time_label} | 1st Dollar: ${o.time_to_first_dollar_label} | Capital: $${o.startup_capital_usd}`,
-        `- Est. Monthly Profit: $${o.est_monthly_profit_low}–$${o.est_monthly_profit_high}/mo | Margin: ${o.gross_margin_pct}% | ${o.automation_ratio_pct}% AI (${o.human_hours_per_week}h/wk human)`,
         ``,
         `## Executive Thesis`,
         m.executive_summary || '',
@@ -763,6 +914,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       a.click();
     });
 
+    updateQueueBar();
     updateKPIs();
     renderDeals();
     renderSignals();
@@ -773,7 +925,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def build_pages(signals_limit: int = 80) -> dict:
+def build_pages(signals_limit: int = 160) -> dict:
     init_db()
     seed_initial_portfolio_if_empty()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)

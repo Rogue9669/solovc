@@ -125,6 +125,13 @@ def init_db() -> None:
             """
         )
 
+        # Safe additive migrations for existing SQLite databases
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(opportunities)").fetchall()}
+        if "diligence_depth" not in cols:
+            conn.execute("ALTER TABLE opportunities ADD COLUMN diligence_depth TEXT NOT NULL DEFAULT 'deep_vc'")
+        if "edge_profile" not in cols:
+            conn.execute("ALTER TABLE opportunities ADD COLUMN edge_profile TEXT NOT NULL DEFAULT 'B2B & Compliance'")
+
         # Ensure default settings exist
         now = utc_now()
         for key, value in DEFAULT_SETTINGS.items():
@@ -286,6 +293,8 @@ def save_opportunity(opp: dict[str, Any]) -> dict[str, Any]:
         "source_signals_json": json.dumps(opp.get("source_signals", [])),
         "vetting_engine": opp.get("vetting_engine", "local"),
         "user_notes": opp.get("user_notes", ""),
+        "diligence_depth": opp.get("diligence_depth", "deep_vc"),
+        "edge_profile": opp.get("edge_profile", "B2B & Compliance"),
         "created_at": opp.get("created_at") or now,
         "updated_at": now,
     }
@@ -299,7 +308,7 @@ def save_opportunity(opp: dict[str, Any]) -> dict[str, Any]:
                 time_to_first_dollar_label, startup_capital_usd, est_monthly_profit_low,
                 est_monthly_profit_high, gross_margin_pct, payback_months, ltv_cac_ratio,
                 human_hours_per_week, memo_json, checklist_json, source_signals_json,
-                vetting_engine, user_notes, created_at, updated_at
+                vetting_engine, user_notes, diligence_depth, edge_profile, created_at, updated_at
             ) VALUES (
                 :id, :slug, :title, :tagline, :category, :business_model, :scale_tier, :verdict,
                 :pipeline_stage, :ease_of_setup_score, :quick_profit_score, :velocity_rank_score,
@@ -307,7 +316,7 @@ def save_opportunity(opp: dict[str, Any]) -> dict[str, Any]:
                 :time_to_first_dollar_label, :startup_capital_usd, :est_monthly_profit_low,
                 :est_monthly_profit_high, :gross_margin_pct, :payback_months, :ltv_cac_ratio,
                 :human_hours_per_week, :memo_json, :checklist_json, :source_signals_json,
-                :vetting_engine, :user_notes, :created_at, :updated_at
+                :vetting_engine, :user_notes, :diligence_depth, :edge_profile, :created_at, :updated_at
             )
             ON CONFLICT(id) DO UPDATE SET
                 title = excluded.title,
@@ -334,6 +343,8 @@ def save_opportunity(opp: dict[str, Any]) -> dict[str, Any]:
                 checklist_json = excluded.checklist_json,
                 source_signals_json = excluded.source_signals_json,
                 vetting_engine = excluded.vetting_engine,
+                diligence_depth = excluded.diligence_depth,
+                edge_profile = excluded.edge_profile,
                 updated_at = excluded.updated_at
             """,
             record,

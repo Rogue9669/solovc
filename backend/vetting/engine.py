@@ -143,6 +143,8 @@ def _normalize_opportunity(raw: dict[str, Any], source_signals: list[dict[str, A
         "checklist": clean_checklist,
         "source_signals": source_signals,
         "vetting_engine": engine_name,
+        "diligence_depth": str(raw.get("diligence_depth", "deep_vc")),
+        "edge_profile": str(raw.get("edge_profile", "B2B & Compliance")),
     }
 
 
