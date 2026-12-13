@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoloVC — Autonomous Solo+AI Deal Sourcing &amp; VC Vetting Terminal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23182C46'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Georgia,serif' font-size='15' font-weight='600'%3ESV%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Ongoing online discovery and venture-capital-grade vetting for one-person AI-leveraged businesses, ranked by ease of setup and speed to profitability." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SV</span>
+        <div class="brand-copy">
+          <h1 class="brand-title">SoloVC</h1>
+          <span class="brand-sub">Autonomous Deal Desk &amp; VC Committee</span>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-view="deals" id="nav-deals">
+          Deal Book
+          <span class="nav-count" id="count-deals">0</span>
+        </button>
+        <button class="nav-tab" data-view="signals" id="nav-signals">
+          Live Signals
+          <span class="nav-count" id="count-signals">0</span>
+        </button>
+        <button class="nav-tab" data-view="scout" id="nav-scout">
+          Scout &amp; Schedule
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="btn-open-submit">+ Vet Custom Idea</button>
+        <button class="btn btn-primary" id="btn-run-scout">Run Online Scout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast / Status Banner -->
+    <div class="status-banner hidden" id="status-banner" role="status" aria-live="polite"></div>
+
+    <!-- VIEW 1: DEAL BOOK -->
+    <section class="view active" id="view-deals" aria-label="VC-Vetted Opportunities">
+      <div class="kpi-strip" id="kpi-strip">
+        <div class="kpi-cell">
+          <span class="kpi-label">Vetted Opportunities</span>
+          <span class="kpi-value mono" id="kpi-total">—</span>
+          <span class="kpi-meta" id="kpi-investable">— investable</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Avg Quick-Profit Velocity</span>
+          <span class="kpi-value mono" id="kpi-velocity">—</span>
+          <span class="kpi-meta">45% Ease + 55% Speed to Profit</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Active Pipeline</span>
+          <span class="kpi-value mono" id="kpi-shortlisted">—</span>
+          <span class="kpi-meta">Shortlisted / Diligence / Building</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Ongoing Online Scout</span>
+          <span class="kpi-value mono" id="kpi-signals">—</span>
+          <span class="kpi-meta" id="kpi-next-run">Scheduler initializing…</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input
+            type="search"
+            id="deal-search"
+            class="input search-input"
+            placeholder="Search niches, models, keywords…"
+            aria-label="Search opportunities"
+          />
+          <div class="segmented" id="tier-filter" role="group" aria-label="Filter by Operation Scale">
+            <button class="seg-btn active" data-tier="all">All Sizes</button>
+            <button class="seg-btn" data-tier="Micro Cash-Flow ($2k-$15k/mo)">Micro Cash-Flow</button>
+            <button class="seg-btn" data-tier="Mid-Market Solo ($15k-$100k/mo)">Mid-Market</button>
+            <button class="seg-btn" data-tier="Venture-Scale Solo ($1M+ ARR)">Venture-Scale</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <select id="stage-filter" class="select" aria-label="Filter by pipeline stage">
+            <option value="all">All Stages</option>
+            <option value="inbox">Inbox</option>
+            <option value="shortlisted">Shortlisted</option>
+            <option value="diligence">Due Diligence</option>
+            <option value="building">Building</option>
+            <option value="passed">Passed</option>
+          </select>
+          <select id="sort-select" class="select" aria-label="Sort opportunities">
+            <option value="velocity">Sort: Ease + Quick Profit (Default)</option>
+            <option value="quick_profit">Sort: Fastest Profitability</option>
+            <option value="ease_of_setup">Sort: Easiest Setup</option>
+            <option value="vc_score">Sort: Highest VC Conviction</option>
+            <option value="lowest_capital">Sort: Lowest Startup Capital</option>
+            <option value="highest_upside">Sort: Highest Monthly Profit</option>
+            <option value="newest">Sort: Newest Discovered</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="deal-table" id="deal-table">
+          <thead>
+            <tr>
+              <th class="col-rank">#</th>
+              <th class="col-deal">Opportunity &amp; Operating Tier</th>
+              <th class="col-verdict">IC Verdict</th>
+              <th class="col-velocity">Quick-Profit Velocity</th>
+              <th class="col-setup">Setup / 1st Dollar</th>
+              <th class="col-fin">Est. Net Profit / Capital</th>
+              <th class="col-ai">Solo + AI Split</th>
+              <th class="col-vc">VC Score</th>
+              <th class="col-stage">Stage</th>
+            </tr>
+          </thead>
+          <tbody id="deal-tbody">
+            <tr>
+              <td colspan="9" class="empty-cell">Loading VC-vetted deal book…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LIVE SIGNALS INBOX -->
+    <section class="view" id="view-signals" aria-label="Live Scraped Signals">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Live Online Signals Inbox</h2>
+          <p class="section-desc">Raw pain-point threads, product launches, software complaints, and macro shifts scraped automatically across the web. Promote any signal to run a full VC Investment Committee memo.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-signals-refresh">Scrape Live Now</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input
+            type="search"
+            id="signal-search"
+            class="input search-input"
+            placeholder="Filter scraped titles, pain points, queries…"
+            aria-label="Search signals"
+          />
+          <select id="signal-source-filter" class="select" aria-label="Filter by source">
+            <option value="all">All Sources</option>
+            <option value="hackernews">Hacker News</option>
+            <option value="reddit">Reddit</option>
+            <option value="producthunt">Product Hunt</option>
+            <option value="review_gaps">Review &amp; App Gaps</option>
+            <option value="news_trends">News &amp; Macro Trends</option>
+            <option value="github">GitHub Rising Repos</option>
+            <option value="last30days">last30days-skill</option>
+          </select>
+          <select id="signal-status-filter" class="select" aria-label="Filter by status">
+            <option value="new">New (Unvetted)</option>
+            <option value="vetted">Vetted into Deal Book</option>
+            <option value="dismissed">Dismissed</option>
+            <option value="all">All Statuses</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="signals-list" id="signals-list">
+        <div class="empty-cell">Loading live signals…</div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SCOUT & SCHEDULER CONTROL CENTER -->
+    <section class="view" id="view-scout" aria-label="Scout & Scheduler Settings">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Ongoing Search Scheduler &amp; Vetting Engine</h2>
+          <p class="section-desc">Configure continuous multi-source discovery, custom search targets, and optional LLM Investment Committee providers. Strict commercial objectivity mode is always enforced (no moralizing).</p>
+        </div>
+        <button class="btn btn-primary" id="btn-save-settings">Save Configuration</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="panel">
+          <h3 class="panel-title">1. Automated Schedule &amp; Sources</h3>
+          <div class="form-row-inline">
+            <label class="checkbox-label">
+              <input type="checkbox" id="cfg-sched-enabled" />
+              <span>Enable ongoing automated online search</span>
+            </label>
+          </div>
+
+          <div class="form-two-col">
+            <div class="field">
+              <label for="cfg-interval">Run Frequency</label>
+              <select id="cfg-interval" class="select full">
+                <option value="3">Every 3 hours</option>
+                <option value="6">Every 6 hours</option>
+                <option value="12">Every 12 hours</option>
+                <option value="24">Every 24 hours (Daily)</option>
+                <option value="48">Every 48 hours</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cfg-autovet">Auto-Vet Top New Signals / Run</label>
+              <select id="cfg-autovet" class="select full">
+                <option value="0">0 (Scrape signals only)</option>
+                <option value="2">Top 2 signals</option>
+                <option value="3">Top 3 signals</option>
+                <option value="5">Top 5 signals</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Active Online Sources</label>
+            <div class="source-checks">
+              <label class="checkbox-label"><input type="checkbox" id="src-hackernews" /> Hacker News (Ask HN / Show HN / Pain Queries)</label>
+              <label class="checkbox-label"><input type="checkbox" id="src-reddit_web" /> Reddit Pain-Point Search (No OAuth required)</label>
+              <label class="checkbox-label"><input type="checkbox" id="src-producthunt" /> Product Hunt Live Launches RSS</label>
+              <label class="checkbox-label"><input type="checkbox" id="src-review_gaps" /> Software Review &amp; App-Store Complaint Gaps</label>
+              <label class="checkbox-label"><input type="checkbox" id="src-news_trends" /> Macro News, YC RFS &amp; Regulatory Shifts</label>
+              <label class="checkbox-label"><input type="checkbox" id="src-github_signals" /> GitHub Rising Automation Repos (Hosted Wrapper Gaps)</label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="src-last30days" />
+                <span><code>last30days-skill</code> Deep Social Adapter</span>
+                <span class="inline-tag" id="last30days-badge">Checking…</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfg-queries">Custom Search Queries (one per line)</label>
+            <textarea id="cfg-queries" class="textarea mono" rows="5"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="cfg-subreddits">Monitored Subreddits (comma-separated)</label>
+            <input type="text" id="cfg-subreddits" class="input full mono" />
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">2. VC Committee Vetting Engine</h3>
+          <p class="panel-note">Works immediately in <strong>Local Heuristic Mode</strong> with zero API keys. Plug in OpenAI, Anthropic, Gemini, or local Ollama to upgrade to full multi-perspective LLM Investment Committee synthesis.</p>
+
+          <div class="field">
+            <label for="cfg-provider">Vetting Provider</label>
+            <select id="cfg-provider" class="select full">
+              <option value="local">Local Built-in VC Heuristic Engine (Zero API Key)</option>
+              <option value="openai">OpenAI (GPT-4o / GPT-4o-mini / o3-mini)</option>
+              <option value="anthropic">Anthropic (Claude Sonnet / Opus)</option>
+              <option value="gemini">Google Gemini (Gemini 2.5 Flash / Pro)</option>
+              <option value="ollama">Local Ollama Server (Private / Uncensored Models)</option>
+            </select>
+          </div>
+
+          <div class="form-two-col">
+            <div class="field">
+              <label for="cfg-model">Model Name</label>
+              <input type="text" id="cfg-model" class="input full mono" placeholder="e.g. gpt-4o-mini or gemini-2.5-flash" />
+            </div>
+            <div class="field">
+              <label for="cfg-apikey">API Key (stored locally in SQLite)</label>
+              <input type="password" id="cfg-apikey" class="input full mono" placeholder="Leave blank to keep existing" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfg-ollama-url">Ollama Base URL (if using Ollama)</label>
+            <input type="text" id="cfg-ollama-url" class="input full mono" placeholder="http://localhost:11434" />
+          </div>
+
+          <div class="divider"></div>
+
+          <h3 class="panel-title">3. Scout Run History</h3>
+          <div class="runs-list" id="runs-list">
+            <div class="empty-cell">No scout runs logged yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SLIDE-OVER VC INVESTMENT MEMORANDUM DRAWER -->
+  <div class="drawer-backdrop hidden" id="memo-backdrop"></div>
+  <aside class="memo-drawer hidden" id="memo-drawer" aria-label="VC Investment Memorandum">
+    <div class="drawer-header">
+      <div class="drawer-header-top">
+        <div class="drawer-badges" id="memo-badges"></div>
+        <div class="drawer-actions">
+          <select id="memo-stage-select" class="select select-sm" aria-label="Pipeline Stage">
+            <option value="inbox">Inbox</option>
+            <option value="shortlisted">Shortlisted</option>
+            <option value="diligence">Due Diligence</option>
+            <option value="building">Building</option>
+            <option value="passed">Passed</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="btn-memo-revet">Re-Vet</button>
+          <a class="btn btn-secondary btn-sm" id="btn-memo-export" href="#" download>Export .md</a>
+          <button class="btn-icon" id="btn-memo-close" aria-label="Close Memorandum">&times;</button>
+        </div>
+      </div>
+      <h2 class="memo-title" id="memo-title">Opportunity Title</h2>
+      <p class="memo-tagline" id="memo-tagline"></p>
+    </div>
+
+    <div class="drawer-body" id="memo-body">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <!-- MODAL: SUBMIT CUSTOM IDEA FOR FULL VC VETTING -->
+  <div class="modal-backdrop hidden" id="submit-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+      <div class="modal-header">
+        <h2 id="submit-modal-title">Submit Idea or URL to VC Committee</h2>
+        <button class="btn-icon" id="btn-close-submit" aria-label="Close">&times;</button>
+      </div>
+      <form id="submit-idea-form" class="modal-body">
+        <div class="field">
+          <label for="idea-title">Opportunity Name / Concept</label>
+          <input type="text" id="idea-title" class="input full" required placeholder="e.g. AI Chargeback Rebuttal Bot for Subscription Brands" />
+        </div>
+        <div class="field">
+          <label for="idea-url">Reference URL (Optional — Reddit thread, competitor, article)</label>
+          <input type="url" id="idea-url" class="input full" placeholder="https://…" />
+        </div>
+        <div class="field">
+          <label for="idea-desc">Context, Target Buyer, or Problem Description</label>
+          <textarea id="idea-desc" class="textarea" rows="5" required placeholder="Describe the niche, buyer pain point, rough revenue angle, or paste raw forum text. Strictly commercial VC analysis — any legal niche worldwide is evaluated objectively."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-submit">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-idea">Run VC Vetting Process</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

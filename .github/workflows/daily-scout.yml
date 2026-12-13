@@ -1,0 +1,42 @@
+name: Daily SoloVC Online Scout & Pages Update
+
+on:
+  schedule:
+    # Runs daily at 8:00 AM AEST (22:00 UTC)
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scout-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run live multi-source online scout & VC vetting
+        env:
+          SOLOVC_LLM_PROVIDER: ${{ secrets.GEMINI_API_KEY != '' && 'gemini' || 'local' }}
+          SOLOVC_LLM_MODEL: 'gemini-2.5-flash'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 -m backend.cli scout --vet 2
+          python3 -m backend.build_pages
+
+      - name: Commit updated SQLite database and GitHub Pages dashboard
+        run: |
+          git config user.name "SoloVC Scout Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/solovc.db docs/index.html docs/.nojekyll
+          git diff --cached --quiet || git commit -m "chore(scout): daily live signals & VC-vetted deals update"
+          git push
