@@ -160,8 +160,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .btn-secondary { background: var(--bg-surface); color: var(--ink-primary); border-color: var(--border-strong); }
     .btn-secondary:hover { background: var(--bg-subtle); }
     .btn-queued { background: var(--strong-bg); color: var(--strong-fg); border-color: #A7D7B9; }
+    .btn-shortlist-active { background: #FEF3C7; color: #92400E; border-color: #F59E0B; }
+    .btn-pass-active { background: var(--pass-bg); color: var(--pass-fg); border-color: #F3B7B7; }
+    .btn-pass-idle { background: var(--bg-surface); color: var(--ink-muted); border-color: var(--border-strong); }
+    .btn-pass-idle:hover { background: var(--pass-bg); color: var(--pass-fg); border-color: #F3B7B7; }
     .btn-light { background: #fff; color: var(--navy); }
     .btn-outline-light { background: transparent; color: #fff; border-color: rgba(255,255,255,0.35); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .triage-strip {
+      display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      margin-bottom: 10px; padding-bottom: 2px;
+    }
+    .triage-btn {
+      border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--ink-secondary);
+      font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .triage-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .triage-btn.t-short.active { background: #92400E; border-color: #92400E; color: #fff; }
+    .triage-btn.t-pass.active { background: var(--pass-fg); border-color: var(--pass-fg); color: #fff; }
+    .triage-cnt { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px; background: rgba(20,20,19,0.08); }
+    .triage-btn.active .triage-cnt { background: rgba(255,255,255,0.2); color: #fff; }
 
     /* Badges & Meters */
     .badge {
@@ -319,15 +339,23 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div class="kpi-meta">45% Ease + 55% Fast Profit</div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-lbl">Deep-Dive Queue</div>
-          <div class="kpi-val mono" id="kpi-queued">0</div>
-          <div class="kpi-meta">Tap + Deep Dive on any pick</div>
+          <div class="kpi-lbl">Shortlisted / Passed</div>
+          <div class="kpi-val mono" id="kpi-triage">0 / 0</div>
+          <div class="kpi-meta" id="kpi-queued-meta">0 queued for Deep Dive</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-lbl">Live Online Signals</div>
           <div class="kpi-val mono" id="kpi-sigs">—</div>
           <div class="kpi-meta" id="kpi-sync">7 sources monitored</div>
         </div>
+      </div>
+
+      <!-- Triage Filter Strip (Active / Shortlisted / Unreviewed / Not Interested) -->
+      <div class="triage-strip" id="triage-strip">
+        <button class="triage-btn active" data-triage="active">All Active <span class="triage-cnt" id="tc-active">0</span></button>
+        <button class="triage-btn t-short" data-triage="shortlisted">★ Shortlisted <span class="triage-cnt" id="tc-short">0</span></button>
+        <button class="triage-btn" data-triage="unreviewed">Unreviewed <span class="triage-cnt" id="tc-unrev">0</span></button>
+        <button class="triage-btn t-pass" data-triage="passed">✕ Not Interested <span class="triage-cnt" id="tc-pass">0</span></button>
       </div>
 
       <!-- Edge Profile Filter Chips -->
@@ -375,12 +403,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th style="width:32px;">#</th>
               <th>Opportunity, Edge Profile &amp; Depth</th>
               <th>Verdict</th>
-              <th style="width:136px;">Velocity Score</th>
+              <th style="width:132px;">Velocity</th>
               <th>Setup / 1st $</th>
               <th>Est. Profit / Cap</th>
-              <th>Solo + AI</th>
               <th>VC</th>
-              <th style="width:118px;">Deep Research</th>
+              <th style="width:248px;">Triage &amp; Deep Dive</th>
             </tr>
           </thead>
           <tbody id="deal-tbody"></tbody>
@@ -395,13 +422,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <div class="memo-topbar">
           <button id="btn-back" class="btn btn-secondary">← Back to List</button>
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-            <button id="btn-memo-queue" class="btn btn-secondary">+ Queue Deep VC Dive</button>
+            <button id="btn-memo-shortlist" class="btn btn-secondary">★ Shortlist</button>
+            <button id="btn-memo-pass" class="btn btn-pass-idle">✕ Not Interested</button>
+            <button id="btn-memo-queue" class="btn btn-secondary">+ Deep Dive</button>
             <select id="memo-stage" class="select">
-              <option value="inbox">Inbox</option>
+              <option value="inbox">Unreviewed</option>
               <option value="shortlisted">Shortlisted</option>
               <option value="diligence">Due Diligence</option>
               <option value="building">Building</option>
-              <option value="passed">Passed</option>
+              <option value="passed">Not Interested</option>
             </select>
             <button id="btn-export" class="btn btn-primary">Export .md</button>
           </div>
@@ -496,17 +525,56 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return 'b-pass';
     };
 
-    function toast(msg) {
+    function toast(msg, undoFn = null) {
       const t = document.getElementById('toast');
-      t.innerHTML = `<span>${esc(msg)}</span><button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="this.parentElement.classList.add('hidden')">OK</button>`;
+      t.innerHTML = `<span>${esc(msg)}</span><div style="display:flex;gap:6px;align-items:center;">${undoFn ? '<button id="btn-toast-undo" class="btn btn-primary" style="padding:3px 9px;font-size:11px;">Undo</button>' : ''}<button class="btn btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="this.parentElement.parentElement.classList.add('hidden')">OK</button></div>`;
       t.classList.remove('hidden');
+      if (undoFn) {
+        document.getElementById('btn-toast-undo').addEventListener('click', () => {
+          t.classList.add('hidden');
+          undoFn();
+        });
+      }
       clearTimeout(t._tm);
-      t._tm = setTimeout(() => t.classList.add('hidden'), 4000);
+      t._tm = setTimeout(() => t.classList.add('hidden'), 5000);
     }
 
-    const F = { search: '', edge: 'all', depth: 'all', tier: 'all', sort: 'velocity' };
+    const F = { triage: 'active', search: '', edge: 'all', depth: 'all', tier: 'all', sort: 'velocity' };
     const SF = { search: '', source: 'all' };
     let activeOpp = null;
+
+    function toggleShortlist(id) {
+      const opp = (DATA.opportunities || []).find((x) => x.id === id);
+      if (!opp) return;
+      const prev = getStage(opp);
+      const next = prev === 'shortlisted' ? 'inbox' : 'shortlisted';
+      setStage(id, next);
+      updateKPIs();
+      renderDeals();
+      if (activeOpp && activeOpp.id === id) syncMemoActionBtns();
+      toast(next === 'shortlisted' ? `★ Shortlisted "${opp.title}" to review later.` : `Removed "${opp.title}" from Shortlist.`);
+    }
+
+    function togglePass(id) {
+      const opp = (DATA.opportunities || []).find((x) => x.id === id);
+      if (!opp) return;
+      const prev = getStage(opp);
+      const next = prev === 'passed' ? 'inbox' : 'passed';
+      setStage(id, next);
+      updateKPIs();
+      renderDeals();
+      if (activeOpp && activeOpp.id === id) syncMemoActionBtns();
+      if (next === 'passed') {
+        toast(`Marked "${opp.title}" as Not Interested (hidden from Active feed).`, () => {
+          setStage(id, prev);
+          updateKPIs();
+          renderDeals();
+          if (activeOpp && activeOpp.id === id) syncMemoActionBtns();
+        });
+      } else {
+        toast(`Restored "${opp.title}" to Active feed.`);
+      }
+    }
 
     function updateQueueBar() {
       const q = getQueue();
@@ -526,16 +594,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const opps = DATA.opportunities || [];
       const deepN = opps.filter((o) => (o.diligence_depth || 'deep_vc') === 'deep_vc').length;
       const scrN = opps.length - deepN;
+      const shortN = opps.filter((o) => ['shortlisted', 'diligence', 'building'].includes(getStage(o))).length;
+      const passN = opps.filter((o) => getStage(o) === 'passed').length;
+      const activeN = opps.length - passN;
+      const unrevN = opps.filter((o) => getStage(o) === 'inbox').length;
       const avgV = opps.length ? (opps.reduce((a, b) => a + Number(b.velocity_rank_score || 0), 0) / opps.length).toFixed(1) : '0';
       const totSigs = (DATA.stats && DATA.stats.total_signals) || (DATA.signals || []).length;
 
-      document.getElementById('cnt-deals').textContent = opps.length;
+      document.getElementById('cnt-deals').textContent = activeN;
       document.getElementById('cnt-signals').textContent = totSigs;
       document.getElementById('kpi-total').textContent = opps.length;
       document.getElementById('kpi-depth').textContent = `${deepN} deep VC · ${scrN} stage-1`;
       document.getElementById('kpi-vel').textContent = `${avgV}/100`;
-      document.getElementById('kpi-queued').textContent = getQueue().length;
+      document.getElementById('kpi-triage').textContent = `${shortN} / ${passN}`;
+      document.getElementById('kpi-queued-meta').textContent = `${getQueue().length} queued for Deep Dive`;
       document.getElementById('kpi-sigs').textContent = `${totSigs} signals`;
+      document.getElementById('tc-active').textContent = activeN;
+      document.getElementById('tc-short').textContent = shortN;
+      document.getElementById('tc-unrev').textContent = unrevN;
+      document.getElementById('tc-pass').textContent = passN;
       if (DATA.exported_at) {
         document.getElementById('kpi-sync').textContent = `Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
       }
@@ -543,6 +620,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     function getFilteredDeals() {
       let list = [...(DATA.opportunities || [])];
+      if (F.triage === 'active') list = list.filter((d) => getStage(d) !== 'passed');
+      else if (F.triage === 'shortlisted') list = list.filter((d) => ['shortlisted', 'diligence', 'building'].includes(getStage(d)));
+      else if (F.triage === 'unreviewed') list = list.filter((d) => getStage(d) === 'inbox');
+      else if (F.triage === 'passed') list = list.filter((d) => getStage(d) === 'passed');
+
       if (F.edge !== 'all') list = list.filter((d) => (d.edge_profile || '') === F.edge);
       if (F.depth !== 'all') list = list.filter((d) => (d.diligence_depth || 'deep_vc') === F.depth);
       if (F.tier !== 'all') list = list.filter((d) => (d.scale_tier || '').includes(F.tier));
@@ -574,13 +656,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const mCards = document.getElementById('mobile-cards');
 
       if (!deals.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--ink-muted);">No opportunities match your filters.</td></tr>`;
-        mCards.innerHTML = `<div class="m-card" style="text-align:center;color:var(--ink-muted);">No opportunities match your filters.</div>`;
+        const emptyMsg = F.triage === 'shortlisted'
+          ? 'No shortlisted deals yet. Tap ★ Shortlist on any opportunity to save it here for later review.'
+          : F.triage === 'passed'
+          ? 'No deals marked as Not Interested yet.'
+          : 'No opportunities match your filters.';
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--ink-muted);">${emptyMsg}</td></tr>`;
+        mCards.innerHTML = `<div class="m-card" style="text-align:center;color:var(--ink-muted);">${emptyMsg}</div>`;
         return;
       }
 
       tbody.innerHTML = deals.map((d, i) => {
         const qd = isQueued(d.id);
+        const stg = getStage(d);
+        const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
+        const isPass = stg === 'passed';
         return `
           <tr data-opp="${esc(d.id)}">
             <td class="mono" style="color:var(--ink-muted);">${i + 1}</td>
@@ -598,11 +688,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <div class="meter-track"><div class="meter-fill ${d.velocity_rank_score >= 82 ? 'high' : ''}" style="width:${Math.min(100, d.velocity_rank_score)}%"></div></div>
             </td>
             <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${esc(d.setup_time_label)}</div><div style="font-size:11.5px;color:var(--ink-muted);">1st $: ${esc(d.time_to_first_dollar_label)}</div></td>
-            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}/mo</div><div style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · ${d.gross_margin_pct}% GM</div></td>
-            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${d.automation_ratio_pct}% AI</div><div style="font-size:11.5px;color:var(--ink-muted);">${d.human_hours_per_week}h/wk</div></td>
+            <td style="white-space:nowrap;"><div class="mono" style="font-weight:500;">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}/mo</div><div style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · ${d.automation_ratio_pct}% AI</div></td>
             <td class="mono" style="font-weight:600;">${Number(d.vc_conviction_score).toFixed(1)}</td>
             <td>
-              <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued' : '+ Deep Dive'}</button>
+              <div class="action-row">
+                <button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}" title="Shortlist for later review">${isShort ? '★ Saved' : '☆ Shortlist'}</button>
+                <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}" title="Mark Not Interested">${isPass ? '↺ Restore' : '✕ Pass'}</button>
+                <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}" title="Queue for Stage-2 Deep VC Research">${qd ? '✓ Queued' : '+ Deep'}</button>
+              </div>
             </td>
           </tr>
         `;
@@ -610,6 +703,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       mCards.innerHTML = deals.map((d, i) => {
         const qd = isQueued(d.id);
+        const stg = getStage(d);
+        const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
+        const isPass = stg === 'passed';
         return `
           <div class="m-card" data-opp="${esc(d.id)}">
             <div class="m-card-top">
@@ -626,13 +722,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <div><span class="m-metric-lbl">Profit / Mo</span><span class="m-metric-val">${fmtM(d.est_monthly_profit_low)}–${fmtM(d.est_monthly_profit_high)}</span></div>
             </div>
             <div class="m-card-foot">
-              <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">Cap $${Number(d.startup_capital_usd).toLocaleString()} · VC ${Number(d.vc_conviction_score).toFixed(1)}</span>
-              <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued for Deep Dive' : '+ Deep Dive'}</button>
+              <div class="action-row" style="width:100%; justify-content:space-between;">
+                <div class="action-row">
+                  <button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}">${isShort ? '★ Shortlisted' : '☆ Shortlist'}</button>
+                  <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}">${isPass ? '↺ Restore' : '✕ Not Interested'}</button>
+                </div>
+                <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued' : '+ Deep Dive'}</button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
 
+      document.querySelectorAll('[data-short-opp]').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); toggleShortlist(btn.dataset.shortOpp); });
+      });
+      document.querySelectorAll('[data-pass-opp]').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); togglePass(btn.dataset.passOpp); });
+      });
       document.querySelectorAll('[data-q-opp]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -646,13 +753,29 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     }
 
-    function syncMemoQueueBtn() {
+    function syncMemoActionBtns() {
       if (!activeOpp) return;
-      const btn = document.getElementById('btn-memo-queue');
+      const stg = getStage(activeOpp);
+      const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
+      const isPass = stg === 'passed';
       const qd = isQueued(activeOpp.id);
-      btn.className = qd ? 'btn btn-queued' : 'btn btn-secondary';
-      btn.textContent = qd ? '✓ Queued for Stage-2 Deep VC' : '+ Queue Deep VC Dive';
+
+      document.getElementById('memo-stage').value = stg;
+
+      const sb = document.getElementById('btn-memo-shortlist');
+      sb.className = isShort ? 'btn btn-shortlist-active' : 'btn btn-secondary';
+      sb.textContent = isShort ? '★ Shortlisted' : '☆ Shortlist';
+
+      const pb = document.getElementById('btn-memo-pass');
+      pb.className = isPass ? 'btn btn-pass-active' : 'btn btn-pass-idle';
+      pb.textContent = isPass ? '↺ Restore to Active' : '✕ Not Interested';
+
+      const qb = document.getElementById('btn-memo-queue');
+      qb.className = qd ? 'btn btn-queued' : 'btn btn-secondary';
+      qb.textContent = qd ? '✓ Queued for Deep VC' : '+ Deep Dive';
     }
+
+    function syncMemoQueueBtn() { syncMemoActionBtns(); }
 
     function openMemo(id) {
       const o = (DATA.opportunities || []).find((x) => x.id === id);
@@ -671,8 +794,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       `;
       document.getElementById('memo-title').textContent = o.title;
       document.getElementById('memo-tagline').textContent = o.tagline;
-      document.getElementById('memo-stage').value = getStage(o);
-      syncMemoQueueBtn();
+      syncMemoActionBtns();
 
       const stage1Banner = (o.diligence_depth === 'screened')
         ? `<div class="callout warn"><strong>Stage-1 Rapid Triage Card:</strong> This opportunity was captured in the wide-net sweep. Tap <strong>+ Queue Deep VC Dive</strong> above and paste the prompt into Antigravity chat to trigger full live-web competitor pricing, exact payout/processor verification, legal boundaries, and an institutional Stage-2 VC Investment Memo.</div>`
@@ -839,6 +961,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.tab)));
     document.getElementById('btn-back').addEventListener('click', () => { activeOpp = null; showView('deals'); });
+    document.getElementById('btn-memo-shortlist').addEventListener('click', () => {
+      if (activeOpp) toggleShortlist(activeOpp.id);
+    });
+    document.getElementById('btn-memo-pass').addEventListener('click', () => {
+      if (activeOpp) togglePass(activeOpp.id);
+    });
     document.getElementById('btn-memo-queue').addEventListener('click', () => {
       if (activeOpp) toggleQueue({ key: activeOpp.id, type: 'opportunity', title: activeOpp.title, extra: activeOpp.edge_profile });
     });
@@ -863,7 +991,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       saved._queue = [];
       persist();
       updateQueueBar(); updateKPIs(); renderDeals(); renderSignals();
-      if (activeOpp) syncMemoQueueBtn();
+      if (activeOpp) syncMemoActionBtns();
+    });
+
+    document.getElementById('triage-strip').querySelectorAll('.triage-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        F.triage = b.dataset.triage;
+        document.querySelectorAll('.triage-btn').forEach((x) => x.classList.toggle('active', x.dataset.triage === F.triage));
+        renderDeals();
+      });
     });
 
     document.getElementById('edge-chips').querySelectorAll('.edge-chip').forEach((c) => {
@@ -883,6 +1019,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     document.getElementById('memo-stage').addEventListener('change', (e) => {
       if (!activeOpp) return;
       setStage(activeOpp.id, e.target.value);
+      updateKPIs();
+      renderDeals();
+      syncMemoActionBtns();
       toast(`Stage updated to "${e.target.value}".`);
     });
     document.getElementById('btn-export').addEventListener('click', () => {
