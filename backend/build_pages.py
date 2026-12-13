@@ -361,7 +361,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <!-- Edge Profile Filter Chips -->
       <div class="chip-strip" id="edge-chips">
         <button class="edge-chip active" data-edge="all">All Profiles</button>
-        <button class="edge-chip" data-edge="Fear & Low-Tech">Fear &amp; Low-Tech</button>
+        <button class="edge-chip" data-edge="Fear & Low-Tech">Fear &amp; Urgency</button>
+        <button class="edge-chip" data-edge="Low-Tech / Non-AI">Low-Tech / Non-AI</button>
         <button class="edge-chip" data-edge="High-Edge / Grey-Mkt">High-Edge / Grey-Mkt</button>
         <button class="edge-chip" data-edge="Vice / Adult / Gaming">Vice / Adult / Gaming</button>
         <button class="edge-chip" data-edge="Arbitrage & Sniping">Arbitrage &amp; Sniping</button>
