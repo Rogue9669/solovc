@@ -810,6 +810,36 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         ? `<div class="callout warn"><strong>Stage-1 Rapid Triage Card:</strong> This opportunity was captured in the wide-net sweep. Tap <strong>+ Queue Deep VC Dive</strong> above and paste the prompt into Antigravity chat to trigger full live-web competitor pricing, exact payout/processor verification, legal boundaries, and an institutional Stage-2 VC Investment Memo.</div>`
         : '';
 
+      const rawSummary = String(m.executive_summary || '');
+      const s2Marker = 'STAGE-2 LIVE VC VERIFICATION (DEC 2026):';
+      let summaryHtml = '';
+      if (rawSummary.includes(s2Marker)) {
+        const [basePart, verifiedPart] = rawSummary.split(s2Marker);
+        summaryHtml = `
+          <p class="memo-p">${esc(basePart.trim())}</p>
+          <div class="callout" style="border-left:3px solid var(--navy);background:#EEF3F9;">
+            <strong>Stage-2 Live VC Verification (Dec 2026):</strong> ${esc(verifiedPart.trim())}
+          </div>
+        `;
+      } else {
+        summaryHtml = `<p class="memo-p" style="white-space:pre-line;">${esc(rawSummary)}</p>`;
+      }
+
+      const citations = (o.source_signals || []).filter((s) => s && s.url);
+      const citationsHtml = citations.length ? `
+        <div class="memo-sec">
+          <h3 class="memo-h3">8. Verified 2026 Sources &amp; Live Citations</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${citations.map((c) => `
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px;">
+                <span class="badge ${c.source === 'stage2_live_research_2026' ? 'b-depth-deep' : 'b-neutral'}">${c.source === 'stage2_live_research_2026' ? 'Live 2026 Verified' : esc(c.source || 'Signal')}</span>
+                <a class="sig-link" style="display:inline;margin:0;" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.title || c.url)} ↗</a>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
       document.getElementById('memo-body').innerHTML = `
         ${stage1Banner}
         <div class="memo-kpis">
@@ -825,7 +855,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
         <div class="memo-sec">
           <h3 class="memo-h3">1. Investment Thesis &amp; Problem Evidence</h3>
-          <p class="memo-p">${esc(m.executive_summary)}</p>
+          ${summaryHtml}
           <div class="kv">
             <div class="kv-k">Target Buyer (ICP)</div><div class="kv-v">${esc(pe.icp)}</div>
             <div class="kv-k">Acute Pain / Angle</div><div class="kv-v">${esc(pe.pain_point)}</div>
@@ -904,6 +934,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <textarea id="memo-notes" class="textarea" rows="3" style="width:100%;margin-top:12px;" placeholder="Add due diligence notes, domain ideas, affiliate networks…">${esc(getNotes(o))}</textarea>
           <div style="margin-top:8px;"><button id="btn-save-notes" class="btn btn-secondary">Save Notes</button></div>
         </div>
+        ${citationsHtml}
       `;
 
       document.querySelectorAll('[data-chk]').forEach((cb) => {
@@ -1036,7 +1067,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     });
     document.getElementById('btn-export').addEventListener('click', () => {
       if (!activeOpp) return;
-      const o = activeOpp, m = o.memo || {}, rc = m.risk_critique || {};
+      const o = activeOpp, m = o.memo || {}, rc = m.risk_critique || {}, comp = m.competition || {}, ue = m.unit_economics || {};
+      const checks = getChecks(o);
+      const citations = (o.source_signals || []).filter((s) => s && s.url);
       const md = [
         `# VC Investment Memo: ${o.title}`,
         `**${o.tagline}**`,
@@ -1048,6 +1081,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         `## Executive Thesis`,
         m.executive_summary || '',
         ``,
+        `## Pricing & Unit Economics`,
+        ue.pricing_model || '',
+        ``,
+        `## Live Competitors & Solo+AI Wedge`,
+        `- Incumbents: ${(comp.incumbents || []).join(' | ')}`,
+        `- Wedge: ${comp.wedge || ''}`,
+        ``,
         `## Bear Case`,
         rc.bear_case || '',
         ``,
@@ -1056,6 +1096,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         ``,
         `## Hard Kill Criteria`,
         ...(rc.kill_criteria || []).map((k) => `- ${k}`),
+        ``,
+        `## 14-Day Launch Checklist`,
+        ...checks.map((c) => `- [${c.done ? 'x' : ' '}] ${c.step}`),
+        ...(citations.length ? ['', '## Verified 2026 Sources & Citations', ...citations.map((c) => `- [${c.title || c.url}](${c.url})`)] : []),
       ].join('\\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
