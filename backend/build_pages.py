@@ -14,6 +14,7 @@ from backend.database import (
     list_scrape_runs,
     list_signals,
 )
+from backend.vetting.plain_english import build_plain_english_guide
 from backend.vetting.seed_portfolio import seed_initial_portfolio_if_empty
 
 DOCS_DIR = ROOT_DIR / "docs"
@@ -260,6 +261,43 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .chk-row:last-child { border-bottom: none; }
     .chk-row.done span { text-decoration: line-through; color: var(--ink-muted); }
 
+    /* Plain-English Playbook Card */
+    .deal-plain { font-size: 12px; color: var(--ink-secondary); margin: 4px 0 6px; line-height: 1.4; max-width: 560px; }
+    .pe-wrap {
+      background: #FBFDFB; border: 1.5px solid #B7DEC4; border-radius: 10px;
+      padding: 18px 20px; margin-bottom: 18px;
+    }
+    .pe-kicker {
+      display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--strong-fg);
+      background: var(--strong-bg); padding: 3px 8px; border-radius: 4px; margin-bottom: 8px;
+    }
+    .pe-title { margin: 0 0 8px; font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--ink-primary); }
+    .pe-lead { margin: 0 0 14px; font-size: 14px; color: var(--ink-primary); line-height: 1.6; }
+    .pe-subh { margin: 14px 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); }
+    .pe-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pe-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .pe-mini {
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 7px; padding: 11px 13px;
+      font-size: 13px; color: var(--ink-secondary); line-height: 1.5;
+    }
+    .pe-mini strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--navy); margin-bottom: 4px; }
+    .pe-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .pe-step {
+      background: #FFFFFF; border: 1px solid var(--border); border-left: 3px solid var(--navy);
+      border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-primary); line-height: 1.5;
+    }
+    .pe-catch {
+      margin-top: 12px; padding: 10px 13px; border-radius: 6px;
+      background: var(--watch-bg); border: 1px solid #F2D3A0; color: #5C2808; font-size: 13px; line-height: 1.5;
+    }
+    .vc-divider {
+      display: flex; align-items: center; gap: 10px; margin: 20px 0 14px;
+      font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--ink-muted);
+    }
+    .vc-divider::before, .vc-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
+
     /* Signals & Runs */
     .list-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
     .sig-row { padding: 13px 15px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
@@ -280,6 +318,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       .search { width: 100%; }
       .toolbar-group { width: 100%; }
       .memo-kpis { grid-template-columns: repeat(2, 1fr); }
+      .pe-grid-3, .pe-grid-2 { grid-template-columns: 1fr; }
+      .pe-wrap { padding: 14px; }
       .kv { grid-template-columns: 1fr; gap: 2px; }
       .kv-k { margin-top: 6px; }
       .score-row { grid-template-columns: 1fr 70px 36px; }
@@ -705,11 +745,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const stg = getStage(d);
         const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
         const isPass = stg === 'passed';
+        const plainOneLiner = (d.plain_english && d.plain_english.one_liner_money) || d.tagline || '';
         return `
           <tr data-opp="${esc(d.id)}">
             <td class="mono" style="color:var(--ink-muted);">${i + 1}</td>
             <td>
               <div class="deal-title">${esc(d.title)}</div>
+              ${plainOneLiner ? `<div class="deal-plain">${esc(plainOneLiner)}</div>` : ''}
               <div class="deal-sub">
                 ${depthBadge(d)}
                 <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
@@ -740,12 +782,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const stg = getStage(d);
         const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
         const isPass = stg === 'passed';
+        const plainOneLiner = (d.plain_english && d.plain_english.one_liner_money) || d.tagline || '';
         return `
           <div class="m-card" data-opp="${esc(d.id)}">
             <div class="m-card-top">
               <div class="deal-title" style="margin:0;"><span class="mono" style="color:var(--ink-muted);font-size:12px;margin-right:5px;">#${i + 1}</span>${esc(d.title)}</div>
               <span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span>
             </div>
+            ${plainOneLiner ? `<div class="deal-plain" style="margin-top:6px;">${esc(plainOneLiner)}</div>` : ''}
             <div class="deal-sub" style="margin-top:4px;">
               ${depthBadge(d)}
               <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
@@ -864,8 +908,39 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
       ` : '';
 
+      const pg = o.plain_english || {};
+      const plainEnglishHtml = pg.what_it_is ? `
+        <div class="pe-wrap" id="plain-english-playbook">
+          <span class="pe-kicker">Plain-English Playbook · Zero Jargon</span>
+          <h3 class="pe-title">How This Works, How You Build It &amp; How You Make Money</h3>
+          <p class="pe-lead">${esc(pg.what_it_is)}</p>
+
+          <div class="pe-subh">How the Money Actually Lands in Your Bank</div>
+          <div class="pe-grid-3">
+            <div class="pe-mini"><strong>1. Who Pays You</strong>${esc(pg.who_pays)}</div>
+            <div class="pe-mini"><strong>2. Price &amp; How They Pay</strong>${esc(pg.how_they_pay)}</div>
+            <div class="pe-mini"><strong>3. Realistic Profit Math</strong>${esc(pg.your_profit_math)}</div>
+          </div>
+
+          <div class="pe-subh">Step-by-Step: How to Set It Up &amp; Get Your First Dollar</div>
+          <ol class="pe-steps">
+            ${(pg.step_by_step_build || []).map((st) => `<li class="pe-step">${esc(st)}</li>`).join('')}
+          </ol>
+
+          <div class="pe-subh">Your Real Week Once It's Running</div>
+          <div class="pe-grid-2">
+            <div class="pe-mini"><strong>What YOU Actually Do (${o.human_hours_per_week} hrs/wk)</strong>${esc(pg.your_weekly_job)}</div>
+            <div class="pe-mini"><strong>What AI Does in the Background (${o.automation_ratio_pct}%)</strong>${esc(pg.ai_backend_job)}</div>
+          </div>
+
+          ${pg.main_catch ? `<div class="pe-catch"><strong>Main Catch to Watch Out For:</strong> ${esc(pg.main_catch)}</div>` : ''}
+        </div>
+        <div class="vc-divider">Full VC Due Diligence &amp; Deep Numbers Below</div>
+      ` : '';
+
       document.getElementById('memo-body').innerHTML = `
         ${stage1Banner}
+        ${plainEnglishHtml}
         <div class="memo-kpis">
           <div class="memo-kpi"><div class="kpi-lbl">Ease of Setup</div><div class="mono" style="font-weight:600;margin-top:2px;">${o.ease_of_setup_score}/10 (${esc(o.setup_time_label)})</div></div>
           <div class="memo-kpi"><div class="kpi-lbl">Quick Profit</div><div class="mono" style="font-weight:600;margin-top:2px;">${o.quick_profit_score}/10 (${esc(o.time_to_first_dollar_label)})</div></div>
@@ -1092,13 +1167,27 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     });
     document.getElementById('btn-export').addEventListener('click', () => {
       if (!activeOpp) return;
-      const o = activeOpp, m = o.memo || {}, rc = m.risk_critique || {}, comp = m.competition || {}, ue = m.unit_economics || {};
+      const o = activeOpp, pg = o.plain_english || {}, m = o.memo || {}, rc = m.risk_critique || {}, comp = m.competition || {}, ue = m.unit_economics || {};
       const checks = getChecks(o);
       const citations = (o.source_signals || []).filter((s) => s && s.url);
       const md = [
-        `# VC Investment Memo: ${o.title}`,
+        `# Plain-English Playbook & VC Memo: ${o.title}`,
         `**${o.tagline}**`,
         ``,
+        `## Plain-English Playbook (How You Build It & Make Money)`,
+        pg.what_it_is || '',
+        ``,
+        `- **Who Pays You:** ${pg.who_pays || ''}`,
+        `- **Price & How They Pay:** ${pg.how_they_pay || ''}`,
+        `- **Realistic Profit Math:** ${pg.your_profit_math || ''}`,
+        `- **Your Weekly Job:** ${pg.your_weekly_job || ''}`,
+        `- **What AI Does:** ${pg.ai_backend_job || ''}`,
+        `- **Main Catch:** ${pg.main_catch || ''}`,
+        ``,
+        `### Step-by-Step Setup to First Dollar`,
+        ...(pg.step_by_step_build || []).map((s) => `- ${s}`),
+        ``,
+        `---`,
         `- Profile: ${o.edge_profile} | Depth: ${o.diligence_depth} | Verdict: ${o.verdict}`,
         `- Velocity: ${o.velocity_rank_score}/100 | VC Score: ${o.vc_conviction_score}/100`,
         `- Scale: ${o.scale_tier} | Setup: ${o.setup_time_label} | 1st Dollar: ${o.time_to_first_dollar_label} | Capital: $${o.startup_capital_usd}`,
@@ -1166,9 +1255,13 @@ def build_pages(signals_limit: int = 220) -> dict:
         for s in raw_signals
     ]
 
+    opportunities = list_opportunities(sort_by="velocity")
+    for opp in opportunities:
+        opp["plain_english"] = build_plain_english_guide(opp)
+
     payload = {
         "stats": get_dashboard_stats(),
-        "opportunities": list_opportunities(sort_by="velocity"),
+        "opportunities": opportunities,
         "signals": compact_signals,
         "runs": list_scrape_runs(limit=20),
         "exported_at": datetime.now(timezone.utc).isoformat(),

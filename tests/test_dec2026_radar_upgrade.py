@@ -131,3 +131,25 @@ def test_dec2026_catalog_integrity_and_docs_output():
     assert "Capital-Backed / Micro-PE" in text
     assert "cap-filter" in text
     assert "au_austender" in text
+    assert "plain-english-playbook" in text
+
+
+def test_plain_english_playbooks_cover_all_opportunities():
+    from backend.database import init_db, list_opportunities
+    from backend.vetting.plain_english import CUSTOM_PLAIN_ENGLISH, build_plain_english_guide
+
+    init_db()
+    opps = list_opportunities()
+    assert len(opps) >= 85
+    assert len(CUSTOM_PLAIN_ENGLISH) == 16
+    for opp in opps:
+        pg = build_plain_english_guide(opp)
+        assert pg["one_liner_money"]
+        assert pg["what_it_is"]
+        assert pg["who_pays"]
+        assert pg["how_they_pay"]
+        assert pg["your_profit_math"]
+        assert len(pg["step_by_step_build"]) >= 3
+        assert pg["your_weekly_job"]
+        assert pg["ai_backend_job"]
+
