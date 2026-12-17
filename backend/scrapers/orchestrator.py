@@ -14,6 +14,8 @@ from backend.database import (
     save_opportunity,
     upsert_signals,
 )
+from backend.scrapers.au_regulatory_radar import scrape_au_regulatory_radar
+from backend.scrapers.ecosystem_gaps import scrape_ecosystem_gaps
 from backend.scrapers.fear_lowtech import scrape_fear_lowtech_signals
 from backend.scrapers.github_trends import scrape_github_signals
 from backend.scrapers.hackernews import scrape_hackernews
@@ -50,6 +52,9 @@ async def run_scout_pipeline(
         vet_n = auto_vet_limit if auto_vet_limit is not None else int(settings.get("auto_vet_top_n", 3))
 
         enabled_sources = [k for k, v in src_cfg.items() if v]
+        for default_new in ("au_regulatory_radar", "ecosystem_gaps"):
+            if default_new not in src_cfg and default_new not in enabled_sources:
+                enabled_sources.append(default_new)
         run_id = create_scrape_run(trigger_type=trigger_type, sources=enabled_sources)
         _CURRENT_STATUS.update({"running": True, "run_id": run_id, "stage": "scraping_sources"})
         t0 = time.monotonic()
@@ -71,6 +76,10 @@ async def run_scout_pipeline(
             tasks.append(("high_edge", scrape_high_edge_signals()))
         if src_cfg.get("fear_lowtech", True):
             tasks.append(("fear_lowtech", scrape_fear_lowtech_signals()))
+        if src_cfg.get("au_regulatory_radar", True):
+            tasks.append(("au_regulatory_radar", scrape_au_regulatory_radar()))
+        if src_cfg.get("ecosystem_gaps", True):
+            tasks.append(("ecosystem_gaps", scrape_ecosystem_gaps()))
         if src_cfg.get("last30days", False) and is_last30days_installed():
             topic = queries[0] if queries else "solo AI business pain points"
             tasks.append(("last30days", scrape_last30days(topic=topic)))

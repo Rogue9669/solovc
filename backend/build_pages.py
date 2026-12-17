@@ -346,7 +346,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <div class="kpi-cell">
           <div class="kpi-lbl">Live Online Signals</div>
           <div class="kpi-val mono" id="kpi-sigs">—</div>
-          <div class="kpi-meta" id="kpi-sync">7 sources monitored</div>
+          <div class="kpi-meta" id="kpi-sync">10 radar modules monitored</div>
         </div>
       </div>
 
@@ -361,6 +361,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <!-- Edge Profile Filter Chips -->
       <div class="chip-strip" id="edge-chips">
         <button class="edge-chip active" data-edge="all">All Profiles</button>
+        <button class="edge-chip" data-edge="AU Regulatory Catalyst">AU Regulatory Catalyst</button>
+        <button class="edge-chip" data-edge="Capital-Backed / Micro-PE">Capital-Backed / Asset Ops</button>
+        <button class="edge-chip" data-edge="Tech / AI-Infra / GEO">Digital Assets / App Gaps</button>
         <button class="edge-chip" data-edge="Fear & Low-Tech">Fear &amp; Urgency</button>
         <button class="edge-chip" data-edge="Low-Tech / Non-AI">Low-Tech / Non-AI</button>
         <button class="edge-chip" data-edge="High-Edge / Grey-Mkt">High-Edge / Grey-Mkt</button>
@@ -373,11 +376,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search niches, insurance, scams, fines, BHW…" />
+          <input id="deal-search" type="search" class="input search" placeholder="Search AUSTRAC, OAIC, flipping, Shopify, Micro-PE…" />
           <select id="depth-filter" class="select">
             <option value="all">Stage 1 + Stage 2 (All)</option>
             <option value="deep_vc">Stage 2: Full VC Memos Only</option>
             <option value="screened">Stage 1: Screened Radar Only</option>
+          </select>
+          <select id="cap-filter" class="select">
+            <option value="all">All Capital Budgets</option>
+            <option value="bootstrapped">Bootstrapped (&lt;$2k)</option>
+            <option value="growth">Growth Float ($2k–$15k)</option>
+            <option value="micrope">Acquisition / Micro-PE ($15k+)</option>
           </select>
           <select id="tier-filter" class="select">
             <option value="all">All Sizes</option>
@@ -448,9 +457,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section id="view-signals" class="hidden">
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="sig-search" type="search" class="input search" placeholder="Filter insurance, scams, bans, BHW, Polymarket…" />
+          <input id="sig-search" type="search" class="input search" placeholder="Filter AUSTRAC, OAIC, TGA, Shopify, Lloyds, Acquire…" />
           <select id="sig-source" class="select">
             <option value="all">All Sources</option>
+            <option value="au_austrac">AU Reg: AUSTRAC AML/CTF</option>
+            <option value="au_oaic">AU Reg: OAIC Privacy &amp; AI</option>
+            <option value="au_tga">AU Reg: TGA Infringements</option>
+            <option value="au_accc">AU Reg: ACCC Enforcement</option>
+            <option value="au_legislation">AU Reg: Federal Register / ATO</option>
+            <option value="au_austender">AU Gov: AusTender OCDS API</option>
+            <option value="shopify_xero_gaps">Ecosystem: Shopify &amp; Xero Gaps</option>
+            <option value="reddit_arctic_shift">Ecosystem: Arctic Shift Reddit</option>
+            <option value="micro_pe_deals">Capital: Micro-PE / Acquire.com</option>
+            <option value="ad_library_winners">Capital: Ad-Library &amp; Lead Arb</option>
+            <option value="vc_rfs_consensus">Tech: VC RFS &amp; Deal Flow</option>
+            <option value="ai_infra_finops">Tech: AI-Infra / GEO / FinOps</option>
             <option value="fear_insurance">Fear: Denied Insurance Claims</option>
             <option value="fear_scams">Fear: Elder &amp; Family Scams</option>
             <option value="fear_bans">Fear: Account Bans &amp; Suspensions</option>
@@ -485,8 +506,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <!-- SCOUT LOG -->
     <section id="view-scout" class="hidden">
       <div class="memo-card">
-        <h2 class="memo-h3">2-Stage Wide-Net Sourcing &amp; On-Demand Deep VC Workflow</h2>
-        <p class="memo-p"><strong>Stage 1 (Wide Net):</strong> Continuously scrapes BlackHatWorld, affiliate/CPA forums, +EV sports/Polymarket communities, high-risk payment ops, Flippa/Acquire teardowns, adult/creator ops, pay-per-call/surplus niches, HN, Reddit, Product Hunt, and GitHub to surface as many raw opportunities as possible.</p>
+        <h2 class="memo-h3">2-Stage Wide-Net Sourcing &amp; On-Demand Deep VC Workflow (Tier 1–4 Upgraded)</h2>
+        <p class="memo-p"><strong>Stage 1 (10-Module Radar):</strong> Monitors official Australian statutory &amp; procurement feeds (AUSTRAC, OAIC, TGA RSS, ACCC, Federal Register API, AusTender OCDS), Ecosystem &amp; App-Store gaps (Arctic Shift Reddit, Shopify/Xero delistings &amp; price hikes), Capital-Backed deals (Acquire.com Micro-PE multiples, Meta/TikTok Ad-Library 90-day winners, AU liquidation auctions), plus HN, Reddit, Product Hunt, GitHub, and High-Edge forums.</p>
         <p class="memo-p"><strong>Stage 2 (Deep VC Research on Your Picks):</strong> Tap <strong>+ Deep Dive</strong> on any opportunity (or raw live signal) that catches your eye, tap <strong>Copy Deep-Dive Prompt</strong> in the top navy bar, and paste it into Antigravity chat to trigger full live-web competitor verification, exact payout/processor rails, legal bounds, and a 14-dimension VC Investment Committee memo pushed straight back here.</p>
       </div>
       <div class="list-card" id="runs-list"></div>
@@ -549,7 +570,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       t._tm = setTimeout(() => t.classList.add('hidden'), 5000);
     }
 
-    const F = { triage: 'active', search: '', edge: 'all', depth: 'all', tier: 'all', sort: 'velocity' };
+    const F = { triage: 'active', search: '', edge: 'all', depth: 'all', cap: 'all', tier: 'all', sort: 'velocity' };
     const SF = { search: '', source: 'all' };
     let activeOpp = null;
 
@@ -624,7 +645,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       document.getElementById('tc-unrev').textContent = unrevN;
       document.getElementById('tc-pass').textContent = passN;
       if (DATA.exported_at) {
-        document.getElementById('kpi-sync').textContent = `Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
+        document.getElementById('kpi-sync').textContent = `10 radars · Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
       }
     }
 
@@ -637,6 +658,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       if (F.edge !== 'all') list = list.filter((d) => (d.edge_profile || '') === F.edge);
       if (F.depth !== 'all') list = list.filter((d) => (d.diligence_depth || 'deep_vc') === F.depth);
+      if (F.cap === 'bootstrapped') list = list.filter((d) => Number(d.startup_capital_usd || 0) < 2000);
+      else if (F.cap === 'growth') list = list.filter((d) => { const c = Number(d.startup_capital_usd || 0); return c >= 2000 && c < 15000; });
+      else if (F.cap === 'micrope') list = list.filter((d) => Number(d.startup_capital_usd || 0) >= 15000);
       if (F.tier !== 'all') list = list.filter((d) => (d.scale_tier || '').includes(F.tier));
       if (F.search.trim()) {
         const q = F.search.trim().toLowerCase();
@@ -1053,6 +1077,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     document.getElementById('deal-search').addEventListener('input', (e) => { F.search = e.target.value; renderDeals(); });
     document.getElementById('depth-filter').addEventListener('change', (e) => { F.depth = e.target.value; renderDeals(); });
+    document.getElementById('cap-filter').addEventListener('change', (e) => { F.cap = e.target.value; renderDeals(); });
     document.getElementById('tier-filter').addEventListener('change', (e) => { F.tier = e.target.value; renderDeals(); });
     document.getElementById('sort-select').addEventListener('change', (e) => { F.sort = e.target.value; renderDeals(); });
     document.getElementById('sig-search').addEventListener('input', (e) => { SF.search = e.target.value; renderSignals(); });
@@ -1118,7 +1143,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 """
 
 
-def build_pages(signals_limit: int = 160) -> dict:
+def build_pages(signals_limit: int = 220) -> dict:
     init_db()
     seed_initial_portfolio_if_empty()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
