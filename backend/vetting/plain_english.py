@@ -399,6 +399,16 @@ BUILT_REPO_MAP: list[tuple[str, str]] = [
     ("AI Micro-Influencer Whitelisting & Spark-Ads", "SparkDesk"),
     ("Cafe, Salon & Tradie WorkSafe", "SafeLog"),
     ("High-Risk Merchant Account & Offshore Compliance Broker", "MeridianISO"),
+    ("Shopify Nov-2026 Delisting Replacement Micro-Apps", "ShopForge"),
+    ("Global Shopify & WooCommerce Micro-App Suite", "ShopForge"),
+    ("Self-Serve TGA Cosmetic & Supplement Ad-Shield", "ClaimGuard"),
+    ("Instant OAIC Dec-2026 APP 1.7 AI/ADM Privacy Policy Fixer", "PrivPulse"),
+    ("Self-Serve AusTender + State Gov Tender Alert", "TenderBrief"),
+    ("Self-Serve AUSTRAC Tranche 2 'AML-in-a-Box'", "TrancheBox"),
+    ("ADA / Website Accessibility Lawsuit Shield", "AccessGuard"),
+    ("Micro-PE AI-Ops Roll-Up: Buy Cash-Flowing Boring Digital Assets", "AssetSnipe"),
+    ("AI-Powered AU Liquidation & Gov-Auction Arbitrage Flipper", "AssetSnipe"),
+    ("Distressed Digital Business, Domain & Liquidation Asset Sniping", "AssetSnipe"),
 ]
 
 

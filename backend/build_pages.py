@@ -430,7 +430,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           </select>
           <select id="built-filter" class="select">
             <option value="all">All Ops (Incl. Built)</option>
-            <option value="unbuilt">Unbuilt Only (Hide 5 Built Repos)</option>
+            <option value="unbuilt">Unbuilt Only (Hide 12 Built Repos)</option>
             <option value="built">Already Built Repos Only</option>
           </select>
           <select id="depth-filter" class="select">
