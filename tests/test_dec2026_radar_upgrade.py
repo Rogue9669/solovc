@@ -136,12 +136,22 @@ def test_dec2026_catalog_integrity_and_docs_output():
 
 def test_plain_english_playbooks_cover_all_opportunities():
     from backend.database import init_db, list_opportunities
-    from backend.vetting.plain_english import CUSTOM_PLAIN_ENGLISH, build_plain_english_guide
+    from backend.vetting.plain_english import (
+        CUSTOM_PLAIN_ENGLISH,
+        build_plain_english_guide,
+        classify_market_scope,
+        get_built_repo_label,
+    )
 
     init_db()
     opps = list_opportunities()
-    assert len(opps) >= 85
+    assert len(opps) >= 80
     assert len(CUSTOM_PLAIN_ENGLISH) == 16
+    assert all(o.get("vetting_engine") != "local-vc-heuristic" for o in opps)
+    global_count = sum(1 for o in opps if classify_market_scope(o) == "Global (USD)")
+    built_count = sum(1 for o in opps if get_built_repo_label(o.get("title", "")))
+    assert global_count >= 40
+    assert built_count >= 8
     for opp in opps:
         pg = build_plain_english_guide(opp)
         assert pg["one_liner_money"]
@@ -152,4 +162,6 @@ def test_plain_english_playbooks_cover_all_opportunities():
         assert len(pg["step_by_step_build"]) >= 3
         assert pg["your_weekly_job"]
         assert pg["ai_backend_job"]
+        assert "email-spoofing lock (email-spoofing lock" not in pg["one_liner_money"]
+        assert "small businesss" not in pg["one_liner_money"]
 

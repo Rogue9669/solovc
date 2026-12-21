@@ -367,7 +367,7 @@ CUSTOM_PLAIN_ENGLISH: dict[str, dict[str, Any]] = {
 }
 
 
-# Jargon replacements for auto-synthesizing plain English on the remaining 69 existing deals
+# Jargon replacements for auto-synthesizing plain English on existing deals
 _JARGON_SUBS: list[tuple[str, str]] = [
     (r"\bICP\b", "target customer"),
     (r"\bWTP\b", "willingness to pay"),
@@ -379,13 +379,87 @@ _JARGON_SUBS: list[tuple[str, str]] = [
     (r"\bCAC\b", "cost to win a customer"),
     (r"\bROAS\b", "return on ad spend"),
     (r"\bARPU\b", "average monthly payment"),
-    (r"\bSMB(s)?\b", r"small business\1"),
+    (r"\bSMBs\b", "small businesses"),
+    (r"\bSMB\b", "small business"),
     (r"\bB2B\b", "business-to-business"),
     (r"\bDTC\b", "direct-to-consumer"),
     (r"\bSaaS\b", "monthly software"),
-    (r"\bDMARC\b", "email-spoofing lock (DMARC)"),
-    (r"\bBEC\b", "invoice-spoofing fraud"),
+    (r"(?<!\()\bDMARC\b(?!\))", "email-spoofing lock (DMARC)"),
+    (r"(?<!\()\bBEC\b(?!\))", "invoice-spoofing fraud"),
 ]
+
+# Already built turnkey repos so the user can filter them in/out with 1 click
+BUILT_REPO_MAP: list[tuple[str, str]] = [
+    ("Hacked WordPress, Expired-SSL & Broken-Site Emergency Rescue", "VanguardShield"),
+    ("Passive SMB Cyber-Exposure, Invoice-Spoofing (BEC)", "VanguardShield"),
+    ("Elder & Family Scam-Shield SMS", "VanguardShield"),
+    ("Personal Data-Broker, Doxxing & Background-Check Removal", "VanguardShield"),
+    ("SMB Cyber-Insurance Questionnaire & Essential-Eight", "VanguardShield"),
+    ("Reputation Defense, ToS Review Removal", "ReviewShield"),
+    ("AI Micro-Influencer Whitelisting & Spark-Ads", "SparkDesk"),
+    ("Cafe, Salon & Tradie WorkSafe", "SafeLog"),
+    ("High-Risk Merchant Account & Offshore Compliance Broker", "MeridianISO"),
+]
+
+
+def get_built_repo_label(title: str) -> str:
+    t = (title or "").lower()
+    for prefix, repo_label in BUILT_REPO_MAP:
+        if prefix.lower() in t:
+            return repo_label
+    return ""
+
+
+def classify_market_scope(opp: dict[str, Any]) -> str:
+    """Classify each opportunity as 'Global (USD)', 'US / UK / CA Remote', or 'Australia Local'."""
+    blob = " ".join(
+        [
+            str(opp.get("title") or ""),
+            str(opp.get("tagline") or ""),
+            str(opp.get("edge_profile") or ""),
+            str((opp.get("memo") or {}).get("market_sizing", {}).get("sam") or ""),
+        ]
+    ).lower()
+
+    if any(
+        k in blob
+        for k in (
+            "austrac",
+            "oaic",
+            "app 1.7",
+            "tga ",
+            "sbsch",
+            "payday super",
+            "austender",
+            "grays / pickles / lloyds",
+            "off-market au subdividable",
+            "au solar",
+            "tradie",
+            "ndis",
+            "xero-to-odoo",
+            "australia local",
+            "australian clinics",
+            "au gst",
+        )
+    ):
+        # Some AU-launched plays are easily global, but tag strictly AU-catalyst ones cleanly
+        if "global" in blob and "worldwide" in blob:
+            return "Global (USD)"
+        return "Australia Local"
+
+    if any(
+        k in blob
+        for k in (
+            "ada / website accessibility",
+            "county foreclosure",
+            "property-tax over-assessment",
+            "hospital & surprise medical bill",
+            "hoa / strata",
+        )
+    ):
+        return "US / Global Remote"
+
+    return "Global (USD)"
 
 
 def _plainify(text: str) -> str:
@@ -397,6 +471,8 @@ def _plainify(text: str) -> str:
         out = out.split("STAGE-2 LIVE VC VERIFICATION")[0].strip()
     for pat, repl in _JARGON_SUBS:
         out = re.sub(pat, repl, out)
+    # Prevent double-nested parentheticals if source already explained it
+    out = out.replace("email-spoofing lock (email-spoofing lock (DMARC))", "email-spoofing lock (DMARC)")
     out = re.sub(r"\s+", " ", out).strip()
     return out
 

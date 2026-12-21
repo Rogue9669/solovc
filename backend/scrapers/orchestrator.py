@@ -98,9 +98,13 @@ async def run_scout_pipeline(
 
         new_count, inserted = upsert_signals(all_signals)
 
-        # Auto-vet the highest-pain newly discovered signals
+        # Auto-vet only when a real LLM provider is configured (prevents raw noisy headlines
+        # from turning into generic local-vc-heuristic cards during unattended GitHub Actions runs).
         created_opps = 0
-        if vet_n > 0 and inserted:
+        llm_provider = str(settings.get("llm_provider") or "local").lower()
+        llm_key = str(settings.get("llm_api_key") or "").strip()
+        can_auto_vet = (llm_provider != "local") and (llm_provider == "ollama" or bool(llm_key))
+        if vet_n > 0 and inserted and can_auto_vet:
             _CURRENT_STATUS["stage"] = "vc_vetting_top_signals"
             top_candidates = sorted(
                 inserted,
@@ -109,7 +113,7 @@ async def run_scout_pipeline(
             )[:vet_n]
 
             for sig in top_candidates:
-                if float(sig.get("pain_score", 0)) < 48.0:
+                if float(sig.get("pain_score", 0)) < 68.0:
                     continue
                 try:
                     opp_data = await vet_opportunity(

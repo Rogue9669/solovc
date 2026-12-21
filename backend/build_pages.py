@@ -14,7 +14,11 @@ from backend.database import (
     list_scrape_runs,
     list_signals,
 )
-from backend.vetting.plain_english import build_plain_english_guide
+from backend.vetting.plain_english import (
+    build_plain_english_guide,
+    classify_market_scope,
+    get_built_repo_label,
+)
 from backend.vetting.seed_portfolio import seed_initial_portfolio_if_empty
 
 DOCS_DIR = ROOT_DIR / "docs"
@@ -396,14 +400,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <button class="triage-btn t-short" data-triage="shortlisted">★ Shortlisted <span class="triage-cnt" id="tc-short">0</span></button>
         <button class="triage-btn" data-triage="unreviewed">Unreviewed <span class="triage-cnt" id="tc-unrev">0</span></button>
         <button class="triage-btn t-pass" data-triage="passed">✕ Not Interested <span class="triage-cnt" id="tc-pass">0</span></button>
+        <button id="btn-copy-shortlist" class="btn btn-secondary" style="margin-left:auto;" title="Copy all shortlisted deals to clipboard to paste into chat">📋 Copy Shortlist</button>
       </div>
 
       <!-- Edge Profile Filter Chips -->
       <div class="chip-strip" id="edge-chips">
         <button class="edge-chip active" data-edge="all">All Profiles</button>
-        <button class="edge-chip" data-edge="AU Regulatory Catalyst">AU Regulatory Catalyst</button>
+        <button class="edge-chip" data-edge="Tech / AI-Infra / GEO">Global Digital / App Assets</button>
         <button class="edge-chip" data-edge="Capital-Backed / Micro-PE">Capital-Backed / Asset Ops</button>
-        <button class="edge-chip" data-edge="Tech / AI-Infra / GEO">Digital Assets / App Gaps</button>
+        <button class="edge-chip" data-edge="AU Regulatory Catalyst">AU Regulatory Catalyst</button>
         <button class="edge-chip" data-edge="Fear & Low-Tech">Fear &amp; Urgency</button>
         <button class="edge-chip" data-edge="Low-Tech / Non-AI">Low-Tech / Non-AI</button>
         <button class="edge-chip" data-edge="High-Edge / Grey-Mkt">High-Edge / Grey-Mkt</button>
@@ -416,7 +421,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search AUSTRAC, OAIC, flipping, Shopify, Micro-PE…" />
+          <input id="deal-search" type="search" class="input search" placeholder="Search global, Chrome, Shopify, POD, flipping…" />
+          <select id="geo-filter" class="select">
+            <option value="all">All Markets (Global + AU)</option>
+            <option value="Global (USD)">Global / Worldwide (USD)</option>
+            <option value="US / Global Remote">US / Global Remote</option>
+            <option value="Australia Local">Australia Local</option>
+          </select>
+          <select id="built-filter" class="select">
+            <option value="all">All Ops (Incl. Built)</option>
+            <option value="unbuilt">Unbuilt Only (Hide 5 Built Repos)</option>
+            <option value="built">Already Built Repos Only</option>
+          </select>
           <select id="depth-filter" class="select">
             <option value="all">Stage 1 + Stage 2 (All)</option>
             <option value="deep_vc">Stage 2: Full VC Memos Only</option>
@@ -610,7 +626,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       t._tm = setTimeout(() => t.classList.add('hidden'), 5000);
     }
 
-    const F = { triage: 'active', search: '', edge: 'all', depth: 'all', cap: 'all', tier: 'all', sort: 'velocity' };
+    const F = { triage: 'active', search: '', edge: 'all', geo: 'all', built: 'all', depth: 'all', cap: 'all', tier: 'all', sort: 'velocity' };
     const SF = { search: '', source: 'all' };
     let activeOpp = null;
 
@@ -697,6 +713,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       else if (F.triage === 'passed') list = list.filter((d) => getStage(d) === 'passed');
 
       if (F.edge !== 'all') list = list.filter((d) => (d.edge_profile || '') === F.edge);
+      if (F.geo !== 'all') list = list.filter((d) => (d.market_scope || 'Global (USD)') === F.geo);
+      if (F.built === 'unbuilt') list = list.filter((d) => !d.built_repo);
+      else if (F.built === 'built') list = list.filter((d) => Boolean(d.built_repo));
       if (F.depth !== 'all') list = list.filter((d) => (d.diligence_depth || 'deep_vc') === F.depth);
       if (F.cap === 'bootstrapped') list = list.filter((d) => Number(d.startup_capital_usd || 0) < 2000);
       else if (F.cap === 'growth') list = list.filter((d) => { const c = Number(d.startup_capital_usd || 0); return c >= 2000 && c < 15000; });
@@ -704,7 +723,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (F.tier !== 'all') list = list.filter((d) => (d.scale_tier || '').includes(F.tier));
       if (F.search.trim()) {
         const q = F.search.trim().toLowerCase();
-        list = list.filter((d) => `${d.title} ${d.tagline} ${d.category} ${d.business_model} ${d.edge_profile}`.toLowerCase().includes(q));
+        list = list.filter((d) => `${d.title} ${d.tagline} ${d.category} ${d.business_model} ${d.edge_profile} ${d.market_scope || ''} ${d.built_repo || ''}`.toLowerCase().includes(q));
       }
       const S = {
         velocity: (a, b) => b.velocity_rank_score - a.velocity_rank_score || b.quick_profit_score - a.quick_profit_score,
@@ -722,6 +741,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return (d.diligence_depth || 'deep_vc') === 'deep_vc'
         ? `<span class="badge b-depth-deep">Stage 2: Full VC</span>`
         : `<span class="badge b-depth-s1">Stage 1: Screened</span>`;
+    }
+
+    function geoBadge(d) {
+      const m = d.market_scope || 'Global (USD)';
+      const cls = m === 'Global (USD)' ? 'b-invest' : 'b-neutral';
+      return `<span class="badge ${cls}">${esc(m)}</span>`;
+    }
+
+    function builtBadge(d) {
+      return d.built_repo ? `<span class="badge b-strong">Built: ${esc(d.built_repo)}</span>` : '';
     }
 
     function renderDeals() {
@@ -753,9 +782,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <div class="deal-title">${esc(d.title)}</div>
               ${plainOneLiner ? `<div class="deal-plain">${esc(plainOneLiner)}</div>` : ''}
               <div class="deal-sub">
+                ${geoBadge(d)}
+                ${builtBadge(d)}
                 ${depthBadge(d)}
                 <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
-                <span class="badge b-neutral">${esc((d.scale_tier || '').split('(')[0].trim())}</span>
               </div>
             </td>
             <td><span class="badge ${bCls(d.verdict)}">${esc(d.verdict)}</span></td>
@@ -791,6 +821,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             </div>
             ${plainOneLiner ? `<div class="deal-plain" style="margin-top:6px;">${esc(plainOneLiner)}</div>` : ''}
             <div class="deal-sub" style="margin-top:4px;">
+              ${geoBadge(d)}
+              ${builtBadge(d)}
               ${depthBadge(d)}
               <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
             </div>
@@ -1150,7 +1182,31 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     });
 
+    document.getElementById('btn-copy-shortlist').addEventListener('click', async () => {
+      const starred = (DATA.opportunities || []).filter((o) => ['shortlisted', 'diligence', 'building'].includes(getStage(o)));
+      if (!starred.length) {
+        toast('No shortlisted deals yet — tap ☆ Shortlist on deals you like first.');
+        return;
+      }
+      const unbuilt = starred.filter((o) => !o.built_repo);
+      const built = starred.filter((o) => Boolean(o.built_repo));
+      const lines = [
+        `My Shortlisted SoloVC Opportunities (${starred.length} total · ${unbuilt.length} unbuilt, ${built.length} already built):`,
+        ...unbuilt.map((o, i) => `${i + 1}. ${o.title} [${o.market_scope || 'Global (USD)'} | Cap $${o.startup_capital_usd}]`),
+        ...(built.length ? ['', 'Already Built Repos:', ...built.map((o) => `- ${o.title} (Built: ${o.built_repo})`)] : []),
+      ];
+      const text = lines.join('\\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(`Copied ${starred.length} shortlisted deals! Paste straight into chat.`);
+      } catch {
+        window.prompt('Copy your shortlisted opportunities:', text);
+      }
+    });
+
     document.getElementById('deal-search').addEventListener('input', (e) => { F.search = e.target.value; renderDeals(); });
+    document.getElementById('geo-filter').addEventListener('change', (e) => { F.geo = e.target.value; renderDeals(); });
+    document.getElementById('built-filter').addEventListener('change', (e) => { F.built = e.target.value; renderDeals(); });
     document.getElementById('depth-filter').addEventListener('change', (e) => { F.depth = e.target.value; renderDeals(); });
     document.getElementById('cap-filter').addEventListener('change', (e) => { F.cap = e.target.value; renderDeals(); });
     document.getElementById('tier-filter').addEventListener('change', (e) => { F.tier = e.target.value; renderDeals(); });
@@ -1177,6 +1233,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         `## Plain-English Playbook (How You Build It & Make Money)`,
         pg.what_it_is || '',
         ``,
+        `- **Market:** ${o.market_scope || 'Global (USD)'}${o.built_repo ? ' | Already Built: ' + o.built_repo : ''}`,
         `- **Who Pays You:** ${pg.who_pays || ''}`,
         `- **Price & How They Pay:** ${pg.how_they_pay || ''}`,
         `- **Realistic Profit Math:** ${pg.your_profit_math || ''}`,
@@ -1258,6 +1315,8 @@ def build_pages(signals_limit: int = 220) -> dict:
     opportunities = list_opportunities(sort_by="velocity")
     for opp in opportunities:
         opp["plain_english"] = build_plain_english_guide(opp)
+        opp["market_scope"] = classify_market_scope(opp)
+        opp["built_repo"] = get_built_repo_label(opp.get("title", ""))
 
     payload = {
         "stats": get_dashboard_stats(),
