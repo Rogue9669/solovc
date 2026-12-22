@@ -185,6 +185,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     .triage-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
     .triage-btn.t-short.active { background: #92400E; border-color: #92400E; color: #fff; }
     .triage-btn.t-pass.active { background: var(--pass-fg); border-color: var(--pass-fg); color: #fff; }
+    .triage-btn.t-arch.active { background: var(--ink-secondary); border-color: var(--ink-secondary); color: #fff; }
     .triage-cnt { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px; background: rgba(20,20,19,0.08); }
     .triage-btn.active .triage-cnt { background: rgba(255,255,255,0.2); color: #fff; }
 
@@ -373,9 +374,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section id="view-deals">
       <div class="kpi-grid">
         <div class="kpi-cell">
-          <div class="kpi-lbl">Total Opportunities</div>
+          <div class="kpi-lbl">Active New Opportunities</div>
           <div class="kpi-val mono" id="kpi-total">—</div>
-          <div class="kpi-meta" id="kpi-depth">— deep VC · — screened</div>
+          <div class="kpi-meta" id="kpi-depth">— deep VC · — archived</div>
         </div>
         <div class="kpi-cell">
           <div class="kpi-lbl">Avg Quick-Profit Velocity</div>
@@ -394,12 +395,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Triage Filter Strip (Active / Shortlisted / Unreviewed / Not Interested) -->
+      <!-- Triage Filter Strip (Active / Shortlisted / Unreviewed / Not Interested / Archived) -->
       <div class="triage-strip" id="triage-strip">
         <button class="triage-btn active" data-triage="active">All Active <span class="triage-cnt" id="tc-active">0</span></button>
         <button class="triage-btn t-short" data-triage="shortlisted">★ Shortlisted <span class="triage-cnt" id="tc-short">0</span></button>
         <button class="triage-btn" data-triage="unreviewed">Unreviewed <span class="triage-cnt" id="tc-unrev">0</span></button>
         <button class="triage-btn t-pass" data-triage="passed">✕ Not Interested <span class="triage-cnt" id="tc-pass">0</span></button>
+        <button class="triage-btn t-arch" data-triage="archived">📦 Archived <span class="triage-cnt" id="tc-arch">0</span></button>
         <button id="btn-copy-shortlist" class="btn btn-secondary" style="margin-left:auto;" title="Copy all shortlisted deals to clipboard to paste into chat">📋 Copy Shortlist</button>
       </div>
 
@@ -421,7 +423,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search global, Chrome, Shopify, POD, flipping…" />
+          <input id="deal-search" type="search" class="input search" placeholder="Search worldwide, EU, UK, US, Amazon, flights…" />
           <select id="geo-filter" class="select">
             <option value="all">All Markets (Global + AU)</option>
             <option value="Global (USD)">Global / Worldwide (USD)</option>
@@ -474,7 +476,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th>Setup / 1st $</th>
               <th>Est. Profit / Cap</th>
               <th>VC</th>
-              <th style="width:248px;">Triage &amp; Deep Dive</th>
+              <th style="width:276px;">Triage &amp; Deep Dive</th>
             </tr>
           </thead>
           <tbody id="deal-tbody"></tbody>
@@ -491,6 +493,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
             <button id="btn-memo-shortlist" class="btn btn-secondary">★ Shortlist</button>
             <button id="btn-memo-pass" class="btn btn-pass-idle">✕ Not Interested</button>
+            <button id="btn-memo-archive" class="btn btn-secondary">📦 Archive</button>
             <button id="btn-memo-queue" class="btn btn-secondary">+ Deep Dive</button>
             <select id="memo-stage" class="select">
               <option value="inbox">Unreviewed</option>
@@ -498,6 +501,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <option value="diligence">Due Diligence</option>
               <option value="building">Building</option>
               <option value="passed">Not Interested</option>
+              <option value="archived">Archived</option>
             </select>
             <button id="btn-export" class="btn btn-primary">Export .md</button>
           </div>
@@ -573,7 +577,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <script id="solovc-data" type="application/json">__SOLOVC_JSON__</script>
   <script>
     const DATA = JSON.parse(document.getElementById('solovc-data').textContent || '{}');
-    const KEY = 'solovc_pages_state_v2';
+    const KEY = 'solovc_pages_state_v3';
     const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
     const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
@@ -663,6 +667,27 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       }
     }
 
+    function toggleArchive(id) {
+      const opp = (DATA.opportunities || []).find((x) => x.id === id);
+      if (!opp) return;
+      const prev = getStage(opp);
+      const next = prev === 'archived' ? 'inbox' : 'archived';
+      setStage(id, next);
+      updateKPIs();
+      renderDeals();
+      if (activeOpp && activeOpp.id === id) syncMemoActionBtns();
+      if (next === 'archived') {
+        toast(`Archived "${opp.title}" (kept safely under 📦 Archived).`, () => {
+          setStage(id, prev);
+          updateKPIs();
+          renderDeals();
+          if (activeOpp && activeOpp.id === id) syncMemoActionBtns();
+        });
+      } else {
+        toast(`Restored "${opp.title}" from Archive to Active feed.`);
+      }
+    }
+
     function updateQueueBar() {
       const q = getQueue();
       document.getElementById('queue-count').textContent = q.length;
@@ -679,19 +704,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     function updateKPIs() {
       const opps = DATA.opportunities || [];
-      const deepN = opps.filter((o) => (o.diligence_depth || 'deep_vc') === 'deep_vc').length;
-      const scrN = opps.length - deepN;
-      const shortN = opps.filter((o) => ['shortlisted', 'diligence', 'building'].includes(getStage(o))).length;
+      const archN = opps.filter((o) => getStage(o) === 'archived').length;
       const passN = opps.filter((o) => getStage(o) === 'passed').length;
-      const activeN = opps.length - passN;
+      const activeOpps = opps.filter((o) => {
+        const s = getStage(o);
+        return s !== 'passed' && s !== 'archived';
+      });
+      const activeN = activeOpps.length;
+      const activeDeepN = activeOpps.filter((o) => (o.diligence_depth || 'deep_vc') === 'deep_vc').length;
+      const shortN = opps.filter((o) => ['shortlisted', 'diligence', 'building'].includes(getStage(o))).length;
       const unrevN = opps.filter((o) => getStage(o) === 'inbox').length;
-      const avgV = opps.length ? (opps.reduce((a, b) => a + Number(b.velocity_rank_score || 0), 0) / opps.length).toFixed(1) : '0';
+      const velPool = activeOpps.length ? activeOpps : opps;
+      const avgV = velPool.length ? (velPool.reduce((a, b) => a + Number(b.velocity_rank_score || 0), 0) / velPool.length).toFixed(1) : '0';
       const totSigs = (DATA.stats && DATA.stats.total_signals) || (DATA.signals || []).length;
 
       document.getElementById('cnt-deals').textContent = activeN;
       document.getElementById('cnt-signals').textContent = totSigs;
-      document.getElementById('kpi-total').textContent = opps.length;
-      document.getElementById('kpi-depth').textContent = `${deepN} deep VC · ${scrN} stage-1`;
+      document.getElementById('kpi-total').textContent = activeN;
+      document.getElementById('kpi-depth').textContent = `${activeDeepN} deep VC · ${archN} archived`;
       document.getElementById('kpi-vel').textContent = `${avgV}/100`;
       document.getElementById('kpi-triage').textContent = `${shortN} / ${passN}`;
       document.getElementById('kpi-queued-meta').textContent = `${getQueue().length} queued for Deep Dive`;
@@ -700,17 +730,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       document.getElementById('tc-short').textContent = shortN;
       document.getElementById('tc-unrev').textContent = unrevN;
       document.getElementById('tc-pass').textContent = passN;
+      document.getElementById('tc-arch').textContent = archN;
       if (DATA.exported_at) {
-        document.getElementById('kpi-sync').textContent = `10 radars · Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
+        document.getElementById('kpi-sync').textContent = `Global Wave-3 · Updated ${new Date(DATA.exported_at).toLocaleDateString([], { month:'short', day:'numeric' })}`;
       }
     }
 
     function getFilteredDeals() {
       let list = [...(DATA.opportunities || [])];
-      if (F.triage === 'active') list = list.filter((d) => getStage(d) !== 'passed');
+      if (F.triage === 'active') list = list.filter((d) => { const s = getStage(d); return s !== 'passed' && s !== 'archived'; });
       else if (F.triage === 'shortlisted') list = list.filter((d) => ['shortlisted', 'diligence', 'building'].includes(getStage(d)));
       else if (F.triage === 'unreviewed') list = list.filter((d) => getStage(d) === 'inbox');
       else if (F.triage === 'passed') list = list.filter((d) => getStage(d) === 'passed');
+      else if (F.triage === 'archived') list = list.filter((d) => getStage(d) === 'archived');
 
       if (F.edge !== 'all') list = list.filter((d) => (d.edge_profile || '') === F.edge);
       if (F.geo !== 'all') list = list.filter((d) => (d.market_scope || 'Global (USD)') === F.geo);
@@ -763,6 +795,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           ? 'No shortlisted deals yet. Tap ★ Shortlist on any opportunity to save it here for later review.'
           : F.triage === 'passed'
           ? 'No deals marked as Not Interested yet.'
+          : F.triage === 'archived'
+          ? 'No archived opportunities.'
           : 'No opportunities match your filters.';
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--ink-muted);">${emptyMsg}</td></tr>`;
         mCards.innerHTML = `<div class="m-card" style="text-align:center;color:var(--ink-muted);">${emptyMsg}</div>`;
@@ -774,6 +808,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const stg = getStage(d);
         const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
         const isPass = stg === 'passed';
+        const isArch = stg === 'archived';
         const plainOneLiner = (d.plain_english && d.plain_english.one_liner_money) || d.tagline || '';
         return `
           <tr data-opp="${esc(d.id)}">
@@ -798,9 +833,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <td class="mono" style="font-weight:600;">${Number(d.vc_conviction_score).toFixed(1)}</td>
             <td>
               <div class="action-row">
-                <button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}" title="Shortlist for later review">${isShort ? '★ Saved' : '☆ Shortlist'}</button>
-                <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}" title="Mark Not Interested">${isPass ? '↺ Restore' : '✕ Pass'}</button>
-                <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}" title="Queue for Stage-2 Deep VC Research">${qd ? '✓ Queued' : '+ Deep'}</button>
+                ${isArch
+                  ? `<button class="btn btn-primary" data-arch-opp="${esc(d.id)}" title="Restore back to All Active">↺ Unarchive</button>
+                     <button class="btn btn-secondary" data-short-opp="${esc(d.id)}" title="Move directly to Shortlist">☆ Shortlist</button>`
+                  : `<button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}" title="Shortlist for later review">${isShort ? '★ Saved' : '☆ Shortlist'}</button>
+                     <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}" title="Mark Not Interested">${isPass ? '↺ Restore' : '✕ Pass'}</button>
+                     <button class="btn btn-secondary" data-arch-opp="${esc(d.id)}" title="Archive this opportunity">📦</button>
+                     <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}" title="Queue for Stage-2 Deep VC Research">${qd ? '✓ Queued' : '+ Deep'}</button>`}
               </div>
             </td>
           </tr>
@@ -812,6 +851,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const stg = getStage(d);
         const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
         const isPass = stg === 'passed';
+        const isArch = stg === 'archived';
         const plainOneLiner = (d.plain_english && d.plain_english.one_liner_money) || d.tagline || '';
         return `
           <div class="m-card" data-opp="${esc(d.id)}">
@@ -833,11 +873,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             </div>
             <div class="m-card-foot">
               <div class="action-row" style="width:100%; justify-content:space-between;">
-                <div class="action-row">
-                  <button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}">${isShort ? '★ Shortlisted' : '☆ Shortlist'}</button>
-                  <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}">${isPass ? '↺ Restore' : '✕ Not Interested'}</button>
-                </div>
-                <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued' : '+ Deep Dive'}</button>
+                ${isArch
+                  ? `<div class="action-row">
+                       <button class="btn btn-primary" data-arch-opp="${esc(d.id)}">↺ Unarchive</button>
+                       <button class="btn btn-secondary" data-short-opp="${esc(d.id)}">☆ Shortlist</button>
+                     </div>`
+                  : `<div class="action-row">
+                       <button class="btn ${isShort ? 'btn-shortlist-active' : 'btn-secondary'}" data-short-opp="${esc(d.id)}">${isShort ? '★ Shortlisted' : '☆ Shortlist'}</button>
+                       <button class="btn ${isPass ? 'btn-pass-active' : 'btn-pass-idle'}" data-pass-opp="${esc(d.id)}">${isPass ? '↺ Restore' : '✕ Pass'}</button>
+                       <button class="btn btn-secondary" data-arch-opp="${esc(d.id)}" title="Archive">📦</button>
+                     </div>
+                     <button class="btn ${qd ? 'btn-queued' : 'btn-secondary'}" data-q-opp="${esc(d.id)}">${qd ? '✓ Queued' : '+ Deep'}</button>`}
               </div>
             </div>
           </div>
@@ -849,6 +895,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
       document.querySelectorAll('[data-pass-opp]').forEach((btn) => {
         btn.addEventListener('click', (e) => { e.stopPropagation(); togglePass(btn.dataset.passOpp); });
+      });
+      document.querySelectorAll('[data-arch-opp]').forEach((btn) => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); toggleArchive(btn.dataset.archOpp); });
       });
       document.querySelectorAll('[data-q-opp]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -868,6 +917,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const stg = getStage(activeOpp);
       const isShort = ['shortlisted', 'diligence', 'building'].includes(stg);
       const isPass = stg === 'passed';
+      const isArch = stg === 'archived';
       const qd = isQueued(activeOpp.id);
 
       document.getElementById('memo-stage').value = stg;
@@ -879,6 +929,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const pb = document.getElementById('btn-memo-pass');
       pb.className = isPass ? 'btn btn-pass-active' : 'btn btn-pass-idle';
       pb.textContent = isPass ? '↺ Restore to Active' : '✕ Not Interested';
+
+      const ab = document.getElementById('btn-memo-archive');
+      ab.className = isArch ? 'btn btn-primary' : 'btn btn-secondary';
+      ab.textContent = isArch ? '↺ Unarchive' : '📦 Archive';
 
       const qb = document.getElementById('btn-memo-queue');
       qb.className = qd ? 'btn btn-queued' : 'btn btn-secondary';
@@ -1138,6 +1192,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     });
     document.getElementById('btn-memo-pass').addEventListener('click', () => {
       if (activeOpp) togglePass(activeOpp.id);
+    });
+    document.getElementById('btn-memo-archive').addEventListener('click', () => {
+      if (activeOpp) toggleArchive(activeOpp.id);
     });
     document.getElementById('btn-memo-queue').addEventListener('click', () => {
       if (activeOpp) toggleQueue({ key: activeOpp.id, type: 'opportunity', title: activeOpp.title, extra: activeOpp.edge_profile });

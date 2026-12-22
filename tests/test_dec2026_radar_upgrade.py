@@ -165,3 +165,32 @@ def test_plain_english_playbooks_cover_all_opportunities():
         assert "email-spoofing lock (email-spoofing lock" not in pg["one_liner_money"]
         assert "small businesss" not in pg["one_liner_money"]
 
+
+def test_wave3_worldwide_archival_and_ui_controls():
+    from backend.database import init_db, list_opportunities
+    from backend.vetting.plain_english import build_plain_english_guide, classify_market_scope
+    from backend.vetting.wave3_worldwide_catalog import WAVE3_WORLDWIDE_DEALS
+
+    init_db()
+    opps = list_opportunities()
+    archived = [o for o in opps if o.get("pipeline_stage") == "archived"]
+    active = [o for o in opps if o.get("pipeline_stage") != "archived"]
+
+    assert len(WAVE3_WORLDWIDE_DEALS) == 14
+    assert len(archived) >= 80
+    assert len(active) == 14
+    for opp in active:
+        assert opp["diligence_depth"] == "deep_vc"
+        assert classify_market_scope(opp) == "Global (USD)"
+        pg = build_plain_english_guide(opp)
+        assert pg["one_liner_money"]
+        assert pg["what_it_is"]
+        assert len(pg["step_by_step_build"]) >= 4
+
+    docs_html = (Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
+    assert 'data-triage="archived"' in docs_html
+    assert 'id="tc-arch"' in docs_html
+    assert "solovc_pages_state_v3" in docs_html
+    assert "toggleArchive" in docs_html
+
+

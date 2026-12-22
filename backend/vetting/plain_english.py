@@ -421,7 +421,7 @@ def get_built_repo_label(title: str) -> str:
 
 
 def classify_market_scope(opp: dict[str, Any]) -> str:
-    """Classify each opportunity as 'Global (USD)', 'US / UK / CA Remote', or 'Australia Local'."""
+    """Classify each opportunity as 'Global (USD)', 'US / Global Remote', or 'Australia Local'."""
     blob = " ".join(
         [
             str(opp.get("title") or ""),
@@ -430,6 +430,22 @@ def classify_market_scope(opp: dict[str, Any]) -> str:
             str((opp.get("memo") or {}).get("market_sizing", {}).get("sam") or ""),
         ]
     ).lower()
+
+    if any(
+        k in blob
+        for k in (
+            "hmrc",
+            "making tax digital",
+            "eu digital product passport",
+            "eu pay transparency",
+            "eu261",
+            "uk261",
+            "mercari jp",
+            "us-to-europe",
+            "post-de-minimis",
+        )
+    ):
+        return "Global (USD)"
 
     if any(
         k in blob
