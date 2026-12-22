@@ -409,6 +409,11 @@ BUILT_REPO_MAP: list[tuple[str, str]] = [
     ("Micro-PE AI-Ops Roll-Up: Buy Cash-Flowing Boring Digital Assets", "AssetSnipe"),
     ("AI-Powered AU Liquidation & Gov-Auction Arbitrage Flipper", "AssetSnipe"),
     ("Distressed Digital Business, Domain & Liquidation Asset Sniping", "AssetSnipe"),
+    ("EU261 & UK261 Flat-Fee (€29) Automated Flight-Delay Cash Claim Bot", "ClaimWing"),
+    ("EU Pay Transparency Directive Job-Ad Scanner", "PayScope"),
+    ("Amazon FBA Zero-Commission Flat-Fee Reimbursement Bot", "FBAReclaim"),
+    ("EU Digital Product Passport (DPP) & GPSR QR Compliance Generator", "GPSRPass"),
+    ("On-Demand 3D-Printed Obsolete Replacement Parts", "PartForge"),
 ]
 
 
@@ -443,6 +448,16 @@ def classify_market_scope(opp: dict[str, Any]) -> str:
             "mercari jp",
             "us-to-europe",
             "post-de-minimis",
+            "pci dss 4.0",
+            "directive (eu) 2023/2673",
+            "global privacy control",
+            "cyber resilience act",
+            "eu ai act",
+            "e-invoicing",
+            "peppol",
+            "dmcc act",
+            "empco",
+            "scan-find-sell",
         )
     ):
         return "Global (USD)"

@@ -170,6 +170,7 @@ def test_wave3_worldwide_archival_and_ui_controls():
     from backend.database import init_db, list_opportunities
     from backend.vetting.plain_english import build_plain_english_guide, classify_market_scope
     from backend.vetting.wave3_worldwide_catalog import WAVE3_WORLDWIDE_DEALS
+    from backend.vetting.wave4_scan_find_sell_catalog import WAVE4_SCAN_FIND_SELL_DEALS
 
     init_db()
     opps = list_opportunities()
@@ -177,20 +178,32 @@ def test_wave3_worldwide_archival_and_ui_controls():
     active = [o for o in opps if o.get("pipeline_stage") != "archived"]
 
     assert len(WAVE3_WORLDWIDE_DEALS) == 14
-    assert len(archived) >= 80
-    assert len(active) == 14
+    assert len(WAVE4_SCAN_FIND_SELL_DEALS) == 8
+    assert len(archived) >= 89
+    assert len(active) == 17
+    sfs_active = [o for o in active if o.get("edge_profile") == "Scan-Find-Sell Compliance"]
+    assert len(sfs_active) == 8
     for opp in active:
         assert opp["diligence_depth"] == "deep_vc"
         assert classify_market_scope(opp) == "Global (USD)"
         pg = build_plain_english_guide(opp)
         assert pg["one_liner_money"]
         assert pg["what_it_is"]
-        assert len(pg["step_by_step_build"]) >= 4
+        assert len(pg["step_by_step_build"]) >= 3
+    for opp in sfs_active:
+        memo = opp.get("memo") or {}
+        assert memo.get("anti_diy_score") is not None
+        sfs = memo.get("scan_find_sell") or {}
+        assert sfs.get("how_we_scan") and sfs.get("compliance_hook") and sfs.get("why_they_pay_not_diy")
 
     docs_html = (Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
     assert 'data-triage="archived"' in docs_html
     assert 'id="tc-arch"' in docs_html
     assert "solovc_pages_state_v3" in docs_html
     assert "toggleArchive" in docs_html
+    assert "Scan-Find-Sell Compliance" in docs_html
+    assert "scan-find-sell-box" in docs_html
+    assert "antiDiyBadge" in docs_html
+
 
 

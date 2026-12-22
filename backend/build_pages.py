@@ -408,6 +408,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <!-- Edge Profile Filter Chips -->
       <div class="chip-strip" id="edge-chips">
         <button class="edge-chip active" data-edge="all">All Profiles</button>
+        <button class="edge-chip" data-edge="Scan-Find-Sell Compliance">Scan-Find-Sell Compliance</button>
         <button class="edge-chip" data-edge="Tech / AI-Infra / GEO">Global Digital / App Assets</button>
         <button class="edge-chip" data-edge="Capital-Backed / Micro-PE">Capital-Backed / Asset Ops</button>
         <button class="edge-chip" data-edge="AU Regulatory Catalyst">AU Regulatory Catalyst</button>
@@ -423,7 +424,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="toolbar">
         <div class="toolbar-group">
-          <input id="deal-search" type="search" class="input search" placeholder="Search worldwide, EU, UK, US, Amazon, flights…" />
+          <input id="deal-search" type="search" class="input search" placeholder="Search PCI, Peppol, GPC, CRA, EU, UK, US…" />
           <select id="geo-filter" class="select">
             <option value="all">All Markets (Global + AU)</option>
             <option value="Global (USD)">Global / Worldwide (USD)</option>
@@ -432,7 +433,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           </select>
           <select id="built-filter" class="select">
             <option value="all">All Ops (Incl. Built)</option>
-            <option value="unbuilt">Unbuilt Only (Hide 12 Built Repos)</option>
+            <option value="unbuilt">Unbuilt Only (Hide 17 Built Repos)</option>
             <option value="built">Already Built Repos Only</option>
           </select>
           <select id="depth-filter" class="select">
@@ -785,6 +786,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return d.built_repo ? `<span class="badge b-strong">Built: ${esc(d.built_repo)}</span>` : '';
     }
 
+    function antiDiyBadge(d) {
+      const score = d.memo && d.memo.anti_diy_score;
+      if (score === undefined || score === null) return '';
+      const n = Number(score);
+      const cls = n >= 9.0 ? 'b-strong' : n >= 8.2 ? 'b-invest' : 'b-watch';
+      return `<span class="badge ${cls}" title="Why prospects PAY us instead of fixing it themselves">Anti-DIY ${n.toFixed(1)}/10</span>`;
+    }
+
     function renderDeals() {
       const deals = getFilteredDeals();
       const tbody = document.getElementById('deal-tbody');
@@ -819,6 +828,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <div class="deal-sub">
                 ${geoBadge(d)}
                 ${builtBadge(d)}
+                ${antiDiyBadge(d)}
                 ${depthBadge(d)}
                 <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
               </div>
@@ -863,6 +873,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <div class="deal-sub" style="margin-top:4px;">
               ${geoBadge(d)}
               ${builtBadge(d)}
+              ${antiDiyBadge(d)}
               ${depthBadge(d)}
               <span class="badge b-edge">${esc(d.edge_profile || 'General')}</span>
             </div>
@@ -994,8 +1005,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
       ` : '';
 
+      const sfs = m.scan_find_sell || null;
+      const scanFindSellHtml = sfs ? `
+        <div class="pe-wrap" id="scan-find-sell-box" style="background:#F4F8FD;border-color:#BDD4EE;">
+          <span class="pe-kicker" style="background:#E6EDF6;color:var(--navy);">Scan → Find → Sell Compliance Wedge · Anti-DIY ${Number(m.anti_diy_score || 0).toFixed(1)}/10</span>
+          <h3 class="pe-title">1. How We Scrape Leads · 2. Compliance Hook · 3. Why They Pay Instead of DIY</h3>
+          <div class="pe-grid-3">
+            <div class="pe-mini"><strong>1. Automated Lead Scan</strong>${esc(sfs.how_we_scan)}</div>
+            <div class="pe-mini"><strong>2. Statutory Hook &amp; Fines</strong>${esc(sfs.compliance_hook)}</div>
+            <div class="pe-mini"><strong>3. Why They Can't Just DIY</strong>${esc(sfs.why_they_pay_not_diy)}</div>
+          </div>
+        </div>
+      ` : '';
+
       const pg = o.plain_english || {};
       const plainEnglishHtml = pg.what_it_is ? `
+        ${scanFindSellHtml}
         <div class="pe-wrap" id="plain-english-playbook">
           <span class="pe-kicker">Plain-English Playbook · Zero Jargon</span>
           <h3 class="pe-title">How This Works, How You Build It &amp; How You Make Money</h3>
