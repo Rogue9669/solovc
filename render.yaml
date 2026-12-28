@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: solovc-webapp
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    disk:
+      name: solovc-sqlite-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SOLOVC_DB_PATH
+        value: /var/data/solovc.db
+      - key: SOLOVC_SEED_DB_PATH
+        value: /app/seed/solovc.db
+      - key: SOLOVC_ACCESS_TOKEN
+        generateValue: true
+      - key: SOLOVC_LLM_PROVIDER
+        value: gemini
+      - key: SOLOVC_LLM_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false

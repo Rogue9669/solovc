@@ -8,6 +8,8 @@ DATA_DIR = ROOT_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = Path(os.getenv("SOLOVC_DB_PATH", str(DATA_DIR / "solovc.db")))
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+BUNDLED_SEED_DB_PATH = Path(os.getenv("SOLOVC_SEED_DB_PATH", str(ROOT_DIR / "seed" / "solovc.db")))
 LAST30DAYS_SCRIPT = (
     ROOT_DIR
     / "integrations"

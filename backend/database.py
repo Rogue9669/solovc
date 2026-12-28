@@ -3,21 +3,32 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Iterator
 
-from backend.config import DB_PATH, DEFAULT_SETTINGS
+from backend.config import BUNDLED_SEED_DB_PATH, DB_PATH, DEFAULT_SETTINGS
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _bootstrap_seed_db_if_needed() -> None:
+    """When deployed with an empty mounted persistent volume, copy bundled seed DB once."""
+    if DB_PATH.exists() and DB_PATH.stat().st_size > 0:
+        return
+    if BUNDLED_SEED_DB_PATH.exists() and BUNDLED_SEED_DB_PATH.resolve() != DB_PATH.resolve():
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(BUNDLED_SEED_DB_PATH, DB_PATH)
+
+
 @contextmanager
 def get_conn() -> Iterator[sqlite3.Connection]:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=15.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
@@ -33,6 +44,7 @@ def get_conn() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
+    _bootstrap_seed_db_if_needed()
     with get_conn() as conn:
         conn.executescript(
             """
@@ -121,6 +133,14 @@ def init_db() -> None:
                 duration_seconds REAL NOT NULL DEFAULT 0,
                 summary TEXT NOT NULL DEFAULT '',
                 errors_json TEXT NOT NULL DEFAULT '[]'
+            );
+
+            CREATE TABLE IF NOT EXISTS deep_dive_queue (
+                key TEXT PRIMARY KEY,
+                item_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                extra TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
             );
             """
         )
@@ -495,9 +515,75 @@ def list_scrape_runs(limit: int = 25) -> list[dict[str, Any]]:
     return out
 
 
+def list_deep_dive_queue() -> list[dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT key, item_type AS type, title, extra, created_at FROM deep_dive_queue ORDER BY created_at ASC"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def toggle_deep_dive_queue(key: str, item_type: str, title: str, extra: str = "") -> tuple[bool, list[dict[str, Any]]]:
+    """Toggle an item in the shared server-side Deep-Dive Queue. Returns (is_now_queued, full_queue)."""
+    with get_conn() as conn:
+        existing = conn.execute("SELECT key FROM deep_dive_queue WHERE key = ?", (key,)).fetchone()
+        if existing:
+            conn.execute("DELETE FROM deep_dive_queue WHERE key = ?", (key,))
+            queued = False
+        else:
+            conn.execute(
+                "INSERT INTO deep_dive_queue (key, item_type, title, extra, created_at) VALUES (?, ?, ?, ?, ?)",
+                (key, item_type, title[:300], (extra or "")[:400], utc_now()),
+            )
+            queued = True
+    return queued, list_deep_dive_queue()
+
+
+def remove_deep_dive_queue_key(key: str) -> None:
+    with get_conn() as conn:
+        conn.execute("DELETE FROM deep_dive_queue WHERE key = ?", (key,))
+
+
+def clear_deep_dive_queue() -> int:
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM deep_dive_queue")
+    return int(cur.rowcount)
+
+
+def archive_active_opportunities(include_shortlisted: bool = False) -> int:
+    """Move active opportunities into 'archived' without ever deleting records."""
+    now = utc_now()
+    with get_conn() as conn:
+        if include_shortlisted:
+            cur = conn.execute(
+                "UPDATE opportunities SET pipeline_stage = 'archived', updated_at = ? "
+                "WHERE pipeline_stage NOT IN ('archived', 'passed')",
+                (now,),
+            )
+        else:
+            cur = conn.execute(
+                "UPDATE opportunities SET pipeline_stage = 'archived', updated_at = ? "
+                "WHERE pipeline_stage = 'inbox'",
+                (now,),
+            )
+    return int(cur.rowcount)
+
+
 def get_dashboard_stats() -> dict[str, Any]:
     with get_conn() as conn:
         total_opps = conn.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0]
+        active_count = conn.execute(
+            "SELECT COUNT(*) FROM opportunities WHERE pipeline_stage NOT IN ('archived', 'passed')"
+        ).fetchone()[0]
+        archived_count = conn.execute(
+            "SELECT COUNT(*) FROM opportunities WHERE pipeline_stage = 'archived'"
+        ).fetchone()[0]
+        passed_count = conn.execute(
+            "SELECT COUNT(*) FROM opportunities WHERE pipeline_stage = 'passed'"
+        ).fetchone()[0]
+        unreviewed_count = conn.execute(
+            "SELECT COUNT(*) FROM opportunities WHERE pipeline_stage = 'inbox'"
+        ).fetchone()[0]
         strong_invest = conn.execute(
             "SELECT COUNT(*) FROM opportunities WHERE verdict IN ('STRONG INVEST', 'INVEST')"
         ).fetchone()[0]
@@ -507,8 +593,13 @@ def get_dashboard_stats() -> dict[str, Any]:
         avg_velocity = conn.execute(
             "SELECT COALESCE(ROUND(AVG(velocity_rank_score), 1), 0) FROM opportunities"
         ).fetchone()[0]
+        active_avg_velocity = conn.execute(
+            "SELECT COALESCE(ROUND(AVG(velocity_rank_score), 1), 0) FROM opportunities "
+            "WHERE pipeline_stage NOT IN ('archived', 'passed')"
+        ).fetchone()[0]
         total_signals = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
         new_signals = conn.execute("SELECT COUNT(*) FROM signals WHERE status = 'new'").fetchone()[0]
+        queue_count = conn.execute("SELECT COUNT(*) FROM deep_dive_queue").fetchone()[0]
         last_run_row = conn.execute(
             "SELECT * FROM scrape_runs ORDER BY started_at DESC LIMIT 1"
         ).fetchone()
@@ -519,10 +610,16 @@ def get_dashboard_stats() -> dict[str, Any]:
         last_run["errors"] = json.loads(last_run.pop("errors_json", "[]"))
     return {
         "total_opportunities": total_opps,
+        "active_count": active_count,
+        "archived_count": archived_count,
+        "passed_count": passed_count,
+        "unreviewed_count": unreviewed_count,
         "investable_count": strong_invest,
         "shortlisted_count": shortlisted,
         "avg_velocity_score": avg_velocity,
+        "active_avg_velocity_score": active_avg_velocity or avg_velocity,
         "total_signals": total_signals,
         "new_signals": new_signals,
+        "queue_count": queue_count,
         "last_run": last_run,
     }

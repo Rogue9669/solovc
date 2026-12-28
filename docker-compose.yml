@@ -1,0 +1,18 @@
+services:
+  solovc:
+    build: .
+    container_name: solovc-webapp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      - ENVIRONMENT=production
+      - SOLOVC_DB_PATH=/var/data/solovc.db
+      - SOLOVC_SEED_DB_PATH=/app/seed/solovc.db
+    volumes:
+      - solovc_data:/var/data
+
+volumes:
+  solovc_data:
